@@ -394,4 +394,86 @@ describe("Phase 2C — Scoped Approvals, File Safety, State & Rollback", () => {
     assert.ok(fs.readFileSync(path.join(proj, firstPath!), "utf8").includes("concurrent user edit"));
   });
 
+  it("matches scoped approvals across symlink aliases while isolating versions, projects, and security review", (t) => {
+    const realProj = makeTempProject((dir) => {
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "symlink-approval" }));
+    });
+    const otherProj = makeTempProject((dir) => {
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "other-proj" }));
+    });
+    const aliasParent = fs.mkdtempSync(path.join(os.tmpdir(), "creatiq-alias-"));
+    const aliasProj = path.join(aliasParent, "proj-link");
+    try {
+      fs.symlinkSync(realProj, aliasProj, "dir");
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code === "EPERM" || code === "ENOTSUP") {
+        t.skip(`Platform does not permit directory symlinks (${code}).`);
+        return;
+      }
+      throw err;
+    }
+
+    // 1. Grant without manual security review -> userApproval matches across symlink, security gate stays REQUIRES_REVIEW
+    recordExplicitApproval({
+      projectRoot: aliasProj,
+      planId: "sym-1",
+      resourceId: "threejs",
+      action: "install",
+      version: "0.170.0",
+      decision: "granted",
+      evidenceSummary: "MIT",
+    });
+    const unreviewed = planInstallation({
+      frameworkRoot: REPO_ROOT,
+      targetProject: realProj,
+      adapterTarget: "antigravity",
+      resourceIds: ["threejs"],
+      resourceVersions: { threejs: "0.170.0" },
+    });
+    assert.equal(unreviewed.requestedResources[0].governance.gates.userApproval, "ALLOWED");
+    assert.equal(unreviewed.requestedResources[0].governance.gates.technicalSecurity, "REQUIRES_REVIEW");
+
+    // 2. Grant with security-reviewed:manual via real path -> matches via symlink alias
+    recordExplicitApproval({
+      projectRoot: realProj,
+      planId: "sym-2",
+      resourceId: "threejs",
+      action: "install",
+      version: "0.170.0",
+      decision: "granted",
+      evidenceSummary: "MIT; security-reviewed:manual",
+    });
+    const matchedViaAlias = planInstallation({
+      frameworkRoot: REPO_ROOT,
+      targetProject: aliasProj,
+      adapterTarget: "antigravity",
+      resourceIds: ["threejs"],
+      resourceVersions: { threejs: "0.170.0" },
+    });
+    assert.equal(matchedViaAlias.requestedResources[0].governance.gates.userApproval, "ALLOWED");
+    assert.equal(matchedViaAlias.requestedResources[0].governance.gates.technicalSecurity, "ALLOWED");
+    assert.equal(matchedViaAlias.requestedResources[0].governance.finalVerdict, "ALLOWED");
+
+    // 3. Different version does not reuse approval
+    const diffVersion = planInstallation({
+      frameworkRoot: REPO_ROOT,
+      targetProject: aliasProj,
+      adapterTarget: "antigravity",
+      resourceIds: ["threejs"],
+      resourceVersions: { threejs: "0.171.0" },
+    });
+    assert.equal(diffVersion.requestedResources[0].governance.gates.userApproval, "APPROVAL_REQUIRED");
+
+    // 4. Different project does not reuse approval
+    const diffProject = planInstallation({
+      frameworkRoot: REPO_ROOT,
+      targetProject: otherProj,
+      adapterTarget: "antigravity",
+      resourceIds: ["threejs"],
+      resourceVersions: { threejs: "0.170.0" },
+    });
+    assert.equal(diffProject.requestedResources[0].governance.gates.userApproval, "APPROVAL_REQUIRED");
+  });
+
 });

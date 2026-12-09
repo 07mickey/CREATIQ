@@ -4,7 +4,7 @@ import path from "node:path";
 import type { ApprovalRecord, ResourceAction } from "../resources/index.js";
 import type { ScopedApprovalRecord } from "./state.js";
 
-function normalizeProjectPath(p: string): string {
+export function normalizeProjectPath(p: string): string {
   const resolved = path.resolve(p);
   try {
     return fs.existsSync(resolved) ? fs.realpathSync(resolved) : resolved;
@@ -182,7 +182,7 @@ export function toGovernanceApprovals(
       resourceId: r.resourceId,
       action: r.action,
       version: r.version,
-      targetProject: r.targetProject,
+      targetProject: normalizeProjectPath(r.targetProject),
       environment: r.environment,
       decision:
         r.status === "granted"

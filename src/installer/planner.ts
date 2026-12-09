@@ -11,7 +11,7 @@ import {
   type ResourceDescriptor,
 } from "../resources/index.js";
 import { loadCanonicalCatalog, recommendSkills, type TaskType } from "../skills/index.js";
-import { checkScopedApproval, toGovernanceApprovals } from "./approval.js";
+import { checkScopedApproval, normalizeProjectPath, toGovernanceApprovals } from "./approval.js";
 import { analyzeFileConflicts, type FileConflict, type PlannedFileAction } from "./conflicts.js";
 import { loadInstallationState } from "./state.js";
 
@@ -96,7 +96,7 @@ export function buildInstallPlan(options: {
   resourceVersions?: Record<string, string>;
   allowConfirmedMerge?: boolean;
 }): StructuredInstallPlan {
-  const absProject = path.resolve(options.targetProject);
+  const absProject = normalizeProjectPath(options.targetProject);
   const environment = options.environment ?? "local-dev";
   const task = options.task ?? "general";
   const planId = `plan_${crypto.randomUUID().slice(0, 12)}`;
