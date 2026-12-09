@@ -49,7 +49,7 @@ describe("Phase 2B Intelligence, Governance & Planner", () => {
     assert.equal(shadcn.compatible, false);
     assert.equal(shadcn.defaultActionEvaluation.compatibility, "INCOMPATIBLE");
     assert.equal(shadcn.defaultActionEvaluation.finalVerdict, "DENIED");
-    assert.equal(shadcn.defaultActionEvaluation.gates.technicalSecurity, "ALLOWED");
+    assert.equal(shadcn.defaultActionEvaluation.gates.technicalSecurity, "REQUIRES_REVIEW");
   });
 
   it("enforces REQUIRES_REVIEW on unknown licenses even if user approval exists", () => {
