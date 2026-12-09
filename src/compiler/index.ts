@@ -70,6 +70,11 @@ function inspectManagedBlock(filePath: string): "configured" | "not_configured" 
   if (!fs.existsSync(filePath)) return "not_configured";
   try {
     const text = fs.readFileSync(filePath, "utf8");
+    const hasManagedBegin = text.includes("<!-- BEGIN CREATIQ MANAGED BLOCK:");
+    const hasManagedEnd = text.includes("<!-- END CREATIQ MANAGED BLOCK:");
+    if (hasManagedBegin && hasManagedEnd) return "configured";
+    if (hasManagedBegin !== hasManagedEnd) return "invalid";
+
     const hasStart = text.includes("<!-- CREATIQ:START -->");
     const hasEnd = text.includes("<!-- CREATIQ:END -->");
     if (hasStart && hasEnd) return "configured";

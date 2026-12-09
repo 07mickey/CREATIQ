@@ -11,19 +11,31 @@ import {
   searchResources,
   type ResourceAction,
 } from "../resources/index.js";
-import { formatExecutionPlan, generateExecutionPlan } from "../compiler/index.js";
+import { formatExecutionPlan, generateExecutionPlan, type AdapterTarget } from "../compiler/index.js";
+import {
+  applyInstallationPlan,
+  getInstallationStatus,
+  planInstallation,
+  recoverInstallation,
+  rollbackInstallation,
+  revokeApprovalInProject,
+} from "../installer/index.js";
 
 const FRAMEWORK_ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
 const VALID_TASKS = new Set<TaskType>(["create", "audit", "redesign", "general"]);
 const VALID_ACTIONS = new Set<string>(ALL_RESOURCE_ACTIONS);
+const VALID_TARGETS = new Set<AdapterTarget>(["antigravity", "claude-code", "agents-md"]);
 const RESOURCE_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 
 function printUsage(): void {
-  console.log(`CREATIQ CLI (Phase 2B.1 — Intelligence & Planning)
+  console.log(`CREATIQ CLI (Phase 2C — Intelligence, Planning & Non-Destructive Installer)
 Usage:
   creatiq validate [--json]
   creatiq inspect [path] [--json]
   creatiq plan [path] [--task create|audit|redesign|general] [--json]
+  creatiq install [path] [--target antigravity|claude-code|agents-md] [--plan|--apply|--status|--recover|--rollback <op-id>] [--resource <id>] [--confirm-merge] [--json]
+  creatiq approvals list [path] [--json]
+  creatiq approvals revoke [path] <approval-id> [--json]
   creatiq skills list [path] [--json]
   creatiq resources list [--category <category>] [--json]
   creatiq resources search <query> [--category <category>] [--json]
@@ -317,6 +329,169 @@ try {
     }
 
     fail(`Unknown or missing subcommand for "resources". Expected: list | search | check.`, jsonFlag);
+  }
+
+  if (command === "install") {
+    const parsed = parseArgs(
+      args.slice(1),
+      new Set(["--target", "--resource", "--rollback", "--task"]),
+      new Set(["--plan", "--apply", "--status", "--recover", "--confirm-merge", "--json"]),
+      jsonFlag
+    );
+    const targetProject = parsed.positionals[0] ?? process.cwd();
+
+    if (parsed.flags.get("--recover")) {
+      const rec = recoverInstallation(targetProject);
+      if (jsonFlag) {
+        console.log(JSON.stringify(rec, null, 2));
+      } else {
+        console.log(`Recovery (${rec.operationId}): ${rec.status}`);
+        console.log(
+          `  Restored: ${rec.restoredFiles.length}, Removed: ${rec.removedFiles.length}, LockCleared: ${rec.lockCleared}`
+        );
+        if (rec.conflicts.length > 0) console.log(`  Conflicts: ${rec.conflicts.join(" | ")}`);
+        if (rec.errors.length > 0) console.log(`  Errors: ${rec.errors.join(" | ")}`);
+      }
+      process.exitCode = rec.status === "ROLLED_BACK" ? 0 : 1;
+      return;
+    }
+
+    if (parsed.flags.get("--status")) {
+      const status = getInstallationStatus(targetProject);
+      if (jsonFlag) {
+        console.log(JSON.stringify(status, null, 2));
+      } else {
+        console.log(`Installation State (${status.exists ? "present" : "not initialized"}):`);
+        console.log(`  Installed Resources: ${status.state.installedResources.length}`);
+        console.log(`  Approval Records:    ${status.state.approvalRecords.length}`);
+        console.log(`  Operations:          ${status.state.installationOperations.length}`);
+        console.log(`  Backups:             ${status.state.backups.length}`);
+      }
+      process.exitCode = 0;
+      return;
+    }
+
+    const rollbackOpId = parsed.flags.get("--rollback") as string | undefined;
+    if (rollbackOpId) {
+      const rb = rollbackInstallation(targetProject, rollbackOpId);
+      if (jsonFlag) {
+        console.log(JSON.stringify(rb, null, 2));
+      } else {
+        console.log(`Rollback (${rb.operationId}): ${rb.status}`);
+        console.log(`  Restored: ${rb.restoredFiles.length}, Removed: ${rb.removedFiles.length}`);
+        if (rb.conflicts.length > 0) console.log(`  Conflicts: ${rb.conflicts.join(" | ")}`);
+        if (rb.errors.length > 0) console.log(`  Errors: ${rb.errors.join(" | ")}`);
+      }
+      process.exitCode = rb.status === "rolled_back" ? 0 : 1;
+      return;
+    }
+
+    const adapterRaw = (parsed.flags.get("--target") as string | undefined) ?? "antigravity";
+    if (!VALID_TARGETS.has(adapterRaw as AdapterTarget)) {
+      fail(
+        `Unsupported adapter target "${adapterRaw}". Expected: antigravity, claude-code, agents-md.`,
+        jsonFlag
+      );
+    }
+
+    const taskRaw = (parsed.flags.get("--task") as string | undefined) ?? "general";
+    if (!VALID_TASKS.has(taskRaw as TaskType)) {
+      fail(`Unsupported task mode "${taskRaw}".`, jsonFlag);
+    }
+
+    const resourceId = parsed.flags.get("--resource") as string | undefined;
+    const resourceIds = resourceId ? [resourceId] : [];
+    const confirmMerge = Boolean(parsed.flags.get("--confirm-merge"));
+
+    if (parsed.flags.get("--apply")) {
+      const res = applyInstallationPlan({
+        frameworkRoot: FRAMEWORK_ROOT,
+        targetProject,
+        adapterTarget: adapterRaw as AdapterTarget,
+        task: taskRaw as TaskType,
+        resourceIds,
+        confirmMerge,
+      });
+      if (jsonFlag) {
+        console.log(JSON.stringify(res, null, 2));
+      } else {
+        console.log(`Apply Result (${res.operationId}): ${res.status}`);
+        console.log(`  Changed Files: ${res.changedFiles.length}`);
+        console.log(`  Verification Passed: ${res.verificationPassed}`);
+        if (res.errors.length > 0) {
+          console.error(`  Errors/Blocked: ${res.errors.join(" | ")}`);
+        }
+      }
+      process.exitCode = res.status === "succeeded" ? 0 : 1;
+      return;
+    }
+
+    // Preview (--plan) is the default
+    const plan = planInstallation({
+      frameworkRoot: FRAMEWORK_ROOT,
+      targetProject,
+      adapterTarget: adapterRaw as AdapterTarget,
+      task: taskRaw as TaskType,
+      resourceIds,
+      allowConfirmedMerge: confirmMerge,
+    });
+    if (jsonFlag) {
+      console.log(JSON.stringify(plan, null, 2));
+    } else {
+      console.log(`CREATIQ Installation Plan (${plan.planId})`);
+      console.log(`Target Project: ${plan.targetProject}`);
+      console.log(`Adapter Target: ${plan.adapterTarget}`);
+      console.log(`Planned Files:  ${plan.plannedFileActions.length}`);
+      console.log(`Conflicts:      ${plan.conflicts.length}`);
+      console.log(`Ready to Apply: ${plan.readyToApplyAdapter}`);
+      if (plan.unresolvedQuestions.length > 0) {
+        console.log(`Unresolved Questions:`);
+        for (const q of plan.unresolvedQuestions) console.log(`  - ${q}`);
+      }
+    }
+    process.exitCode = 0;
+    return;
+  }
+
+  if (command === "approvals") {
+    const sub = args[1];
+    if (sub === "list") {
+      const parsed = parseArgs(args.slice(2), new Set(), new Set(["--json"]), jsonFlag);
+      const targetProject = parsed.positionals[0] ?? process.cwd();
+      const { state } = getInstallationStatus(targetProject);
+      if (jsonFlag) {
+        console.log(JSON.stringify(state.approvalRecords, null, 2));
+      } else {
+        console.log(`Approval Records (${state.approvalRecords.length}):`);
+        for (const a of state.approvalRecords) {
+          console.log(
+            `  - ${a.id}: ${a.resourceId} (${a.action}, ${a.version}, ${a.environment}) -> ${a.status}`
+          );
+        }
+      }
+      process.exitCode = 0;
+      return;
+    }
+
+    if (sub === "revoke") {
+      const parsed = parseArgs(args.slice(2), new Set(), new Set(["--json"]), jsonFlag);
+      const targetProject = parsed.positionals.length >= 2 ? parsed.positionals[0] : process.cwd();
+      const approvalId =
+        parsed.positionals.length >= 2 ? parsed.positionals[1] : parsed.positionals[0];
+      if (!approvalId) {
+        fail(`Missing required <approval-id> for "approvals revoke".`, jsonFlag);
+      }
+      const revoked = revokeApprovalInProject(targetProject, approvalId);
+      if (jsonFlag) {
+        console.log(JSON.stringify(revoked, null, 2));
+      } else {
+        console.log(`Revoked approval ${revoked.id} (${revoked.resourceId}, ${revoked.action}).`);
+      }
+      process.exitCode = 0;
+      return;
+    }
+
+    fail(`Unknown or missing subcommand for "approvals". Expected: list | revoke.`, jsonFlag);
   }
 
   fail(`Unknown command "${command}". Run with --help for usage.`, jsonFlag);
