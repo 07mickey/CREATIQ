@@ -116,6 +116,7 @@ describe("Phase 2B Intelligence, Governance & Planner", () => {
       targetProject: "/tmp/app",
       approvals: [rejected],
       compatibleWithProject: true,
+      securityRisk: "NONE",
     });
     assert.equal(diffVersion.finalVerdict, "APPROVAL_REQUIRED");
   });
