@@ -5,6 +5,8 @@ import { claudeCodeEmitter } from "./claude-code.js";
 import type { AdapterEmitter } from "./types.js";
 
 export * from "./types.js";
+export * from "./agents-md.js";
+export * from "./agents-md-validator.js";
 export * from "./antigravity.js";
 export * from "./antigravity-validator.js";
 export * from "./claude-code.js";
