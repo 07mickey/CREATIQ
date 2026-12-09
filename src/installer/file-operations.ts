@@ -293,3 +293,30 @@ export function upsertManagedBlock(
   const after = existingContent.slice(inspection.endIndex);
   return `${before}${renderedBlock}${after}`;
 }
+
+export function removeManagedBlock(
+  existingContent: string,
+  blockId: string
+): { remainingContent: string; hadUserContentOutside: boolean } {
+  const inspection = inspectManagedBlockContent(existingContent, blockId);
+  if (inspection.status === "duplicate" || inspection.status === "malformed") {
+    throw new Error(
+      `Cannot safely remove managed block "${blockId}": existing markers are ${inspection.status}.`
+    );
+  }
+  if (inspection.status === "absent") {
+    return {
+      remainingContent: existingContent,
+      hadUserContentOutside: existingContent.trim().length > 0,
+    };
+  }
+
+  const before = existingContent.slice(0, inspection.startIndex).trimEnd();
+  const after = existingContent.slice(inspection.endIndex).trimStart();
+  const combined = [before, after].filter((s) => s.length > 0).join("\n\n");
+  const hadUserContentOutside = combined.trim().length > 0;
+  return {
+    remainingContent: hadUserContentOutside ? `${combined}\n` : "",
+    hadUserContentOutside,
+  };
+}

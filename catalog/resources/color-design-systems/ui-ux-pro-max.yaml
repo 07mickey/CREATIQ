@@ -1,39 +1,41 @@
 id: ui-ux-pro-max
 name: UI UX Pro Max
 category: color-design-systems
-subcategory: design-intelligence-candidate
-capability_class: visual-reference-only
-official_url: https://example.invalid
-docs_url: https://example.invalid
+subcategory: ai-design-skill-and-database
+capability_class: copy-paste-snippet
+official_url: https://uupm.cc
+docs_url: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+repo_url: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
 
-verification_status: unverified
-last_verified: null
+verification_status: verified
+last_verified: "2026-12-09"
 
-frameworks: [unknown]
+frameworks: [agnostic, react, nextjs]
 access_methods:
-  public_docs: unknown
-  api: unknown
+  public_docs: true
+  api: false
   mcp_server: unknown
-  cli: unknown
-integration_methods: []
+  cli: false
+integration_methods:
+  - copy-adapt-source
 
 licensing:
-  type: unknown
-  attribution_required: unknown
-  redistribution_allowed: unknown
-  verification_note: "Unverified optional resource candidate: official URL, license, terms, and integration capabilities must be verified before any reuse."
+  type: MIT
+  attribution_required: false
+  redistribution_allowed: true
+  verification_note: "Verified MIT license on github.com/nextlevelbuilder/ui-ux-pro-max-skill. Preserve MIT copyright/license notice when redistributing."
 
 pricing_and_account:
-  free_tier: unknown
-  paid_features: unknown
-  account_required: unknown
+  free_tier: true
+  paid_features: false
+  account_required: false
 
 requirements:
   dependencies: []
   install_approval_required: true
 
 quality_notes:
-  accessibility: "Unknown until verified."
-  security: "REQUIRES_REVIEW: Unverified optional candidate; do not install or integrate without verification and approval."
+  accessibility: "Includes UX and accessibility guidelines; verify generated output against WCAG 2.1 AA."
+  security: "Includes Python helper scripts in upstream repo; inspect scripts before running and require Level 3 approval."
   known_limitations:
-    - "Official URL and capabilities unverified; placeholder URLs must be replaced upon verification."
+    - "Upstream skill includes Python scripts; CREATIQ does not execute external skill scripts automatically."

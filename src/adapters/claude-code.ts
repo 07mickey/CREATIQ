@@ -3,75 +3,13 @@ import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import { extractFrontmatter } from "../validator/index.js";
 import type { CanonicalModule } from "../skills/index.js";
-import { MAX_SKILL_DESC_LEN, MAX_SKILL_NAME_LEN, SKILL_NAME_RE } from "./antigravity.js";
+import {
+  getEmittedSkillDirName,
+  MAX_SKILL_DESC_LEN,
+  rewriteCanonicalMarkdownLinks,
+  toAdapterSlug,
+} from "./shared.js";
 import type { AdapterEmitter, PlannedFileEmission } from "./types.js";
-
-export function toClaudeSlug(id: string): string {
-  const slug = id
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return slug.slice(0, 48).replace(/-+$/g, "");
-}
-
-function getEmittedClaudeSkillName(mod: CanonicalModule): string {
-  const slug = toClaudeSlug(mod.id);
-  const name = mod.kind === "workflow" ? `creatiq-workflow-${slug}` : `creatiq-${slug}`;
-  if (name.length > MAX_SKILL_NAME_LEN || !SKILL_NAME_RE.test(name)) {
-    throw new Error(`Invalid generated Claude Code skill name "${name}" from "${mod.id}".`);
-  }
-  return name;
-}
-
-function rewriteClaudeLinks(
-  body: string,
-  fromMod: CanonicalModule,
-  fromEmittedRelPath: string,
-  moduleByCanonicalPath: Map<string, string>,
-  bundledRefMap: Map<string, string>,
-  sharedRefMap: Map<string, string>
-): string {
-  return body.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (full, label: string, rawTarget: string) => {
-    const trimmed = rawTarget.trim();
-    if (
-      trimmed.startsWith("http://") ||
-      trimmed.startsWith("https://") ||
-      trimmed.startsWith("#") ||
-      trimmed.startsWith("mailto:")
-    ) {
-      return full;
-    }
-
-    const [targetPathPart, hashPart] = trimmed.split("#");
-    const suffix = hashPart ? `#${hashPart}` : "";
-    const canonicalResolved = path
-      .normalize(path.join(path.dirname(fromMod.filePath), targetPathPart))
-      .split(path.sep)
-      .join("/");
-
-    const bundledRel = bundledRefMap.get(canonicalResolved) ?? sharedRefMap.get(canonicalResolved);
-    if (bundledRel) {
-      const rel = path
-        .relative(path.dirname(fromEmittedRelPath), bundledRel)
-        .split(path.sep)
-        .join("/");
-      const formatted = rel.startsWith(".") ? rel : `./${rel}`;
-      return `[${label}](${formatted}${suffix})`;
-    }
-
-    const targetEmitted = moduleByCanonicalPath.get(canonicalResolved);
-    if (targetEmitted) {
-      const rel = path
-        .relative(path.dirname(fromEmittedRelPath), targetEmitted)
-        .split(path.sep)
-        .join("/");
-      const formatted = rel.startsWith(".") ? rel : `./${rel}`;
-      return `[${label}](${formatted}${suffix})`;
-    }
-
-    return `**${label}** (\`${canonicalResolved}\`)`;
-  });
-}
 
 export const claudeCodeEmitter: AdapterEmitter = {
   target: "claude-code",
@@ -91,14 +29,14 @@ export const claudeCodeEmitter: AdapterEmitter = {
     for (const mod of selectedModules) {
       const normCanon = mod.filePath.split(path.sep).join("/");
       if (mod.kind === "rule") {
-        const rulePath = `.claude/rules/creatiq-${toClaudeSlug(mod.id)}.md`;
+        const rulePath = `.claude/rules/creatiq-${toAdapterSlug(mod.id)}.md`;
         if (seenPaths.has(rulePath)) {
           throw new Error(`Claude Code rule collision on "${rulePath}".`);
         }
         seenPaths.add(rulePath);
         moduleByCanonicalPath.set(normCanon, rulePath);
       } else {
-        const skillName = getEmittedClaudeSkillName(mod);
+        const skillName = getEmittedSkillDirName(mod);
         const skillPath = `.claude/skills/${skillName}/SKILL.md`;
         if (seenPaths.has(skillPath)) {
           throw new Error(`Claude Code skill collision on "${skillPath}".`);
@@ -156,7 +94,7 @@ export const claudeCodeEmitter: AdapterEmitter = {
           fmLines.push("---");
         }
 
-        const rewrittenBody = rewriteClaudeLinks(
+        const rewrittenBody = rewriteCanonicalMarkdownLinks(
           body,
           mod,
           emittedRelPath,
@@ -185,7 +123,7 @@ export const claudeCodeEmitter: AdapterEmitter = {
         continue;
       }
 
-      const skillName = getEmittedClaudeSkillName(mod);
+      const skillName = getEmittedSkillDirName(mod);
       const emittedRelPath = `.claude/skills/${skillName}/SKILL.md`;
       const desc = mod.description.trim();
       if (!desc || desc.length > MAX_SKILL_DESC_LEN) {
@@ -221,7 +159,7 @@ export const claudeCodeEmitter: AdapterEmitter = {
         });
       }
 
-      const rewrittenBody = rewriteClaudeLinks(
+      const rewrittenBody = rewriteCanonicalMarkdownLinks(
         body,
         mod,
         emittedRelPath,

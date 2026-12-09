@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import { extractFrontmatter } from "../validator/index.js";
+import { checkRelativeLinksInMarkdown } from "./shared.js";
 import {
   MAX_AGGREGATE_ALWAYS_ON_CHARS_WARNING,
   MAX_RULE_CHARS_WARNING,
@@ -82,7 +83,7 @@ export function validateAntigravityWorkspace(projectRoot: string): AntigravityCo
       if (trigger === "always_on") {
         aggregateAlwaysOnChars += raw.length;
       }
-      linksChecked += checkRelativeLinksInFile(full, fm.body, absRoot, errors);
+      linksChecked += checkRelativeLinksInMarkdown(full, fm.body, absRoot, errors);
     }
   }
 
@@ -144,7 +145,7 @@ export function validateAntigravityWorkspace(projectRoot: string): AntigravityCo
         );
       }
 
-      linksChecked += checkRelativeLinksInFile(skillMd, fm.body, absRoot, errors);
+      linksChecked += checkRelativeLinksInMarkdown(skillMd, fm.body, absRoot, errors);
     }
   }
 
@@ -156,37 +157,4 @@ export function validateAntigravityWorkspace(projectRoot: string): AntigravityCo
     errors,
     warnings,
   };
-}
-
-function checkRelativeLinksInFile(
-  filePath: string,
-  body: string,
-  absRoot: string,
-  errors: string[]
-): number {
-  let count = 0;
-  const dir = path.dirname(filePath);
-  const re = /\[[^\]]+\]\(([^)]+)\)/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(body)) !== null) {
-    const rawTarget = m[1].trim();
-    if (
-      rawTarget.startsWith("http://") ||
-      rawTarget.startsWith("https://") ||
-      rawTarget.startsWith("#") ||
-      rawTarget.startsWith("mailto:")
-    ) {
-      continue;
-    }
-    const targetPath = rawTarget.split("#")[0];
-    if (!targetPath) continue;
-    count++;
-    const resolved = path.resolve(dir, targetPath);
-    if (!fs.existsSync(resolved)) {
-      errors.push(
-        `Broken relative link "${rawTarget}" in ${path.relative(absRoot, filePath)}.`
-      );
-    }
-  }
-  return count;
 }

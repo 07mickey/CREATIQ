@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { inspectManagedBlockContent } from "../installer/file-operations.js";
 import { MAX_AGENTS_MD_BYTES_WARNING } from "./agents-md.js";
+import { checkRelativeLinksInMarkdown } from "./shared.js";
 
 export interface AgentsMdConformanceResult {
   valid: boolean;
@@ -50,26 +51,7 @@ export function validateAgentsMdWorkspace(projectRoot: string): AgentsMdConforma
     );
   }
 
-  const re = /\[[^\]]+\]\(([^)]+)\)/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(content)) !== null) {
-    const rawTarget = m[1].trim();
-    if (
-      rawTarget.startsWith("http://") ||
-      rawTarget.startsWith("https://") ||
-      rawTarget.startsWith("#") ||
-      rawTarget.startsWith("mailto:")
-    ) {
-      continue;
-    }
-    const targetPath = rawTarget.split("#")[0];
-    if (!targetPath) continue;
-    linksChecked++;
-    const resolved = path.resolve(absRoot, targetPath);
-    if (!fs.existsSync(resolved)) {
-      errors.push(`Broken relative link "${rawTarget}" in AGENTS.md.`);
-    }
-  }
+  linksChecked = checkRelativeLinksInMarkdown(agentsMdPath, content, absRoot, errors);
 
   return {
     valid: errors.length === 0,

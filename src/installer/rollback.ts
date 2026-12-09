@@ -232,8 +232,12 @@ export function recoverInterruptedOperation(
     const fileExists = fs.existsSync(resolved);
 
     if (!fileExists) {
-      if (pf.originalHash === null) {
-        fileReports.push({ relativePath: pf.relativePath, classification: "unchanged_original" });
+      if (pf.originalHash === null || pf.changeType === "deleted-managed-file") {
+        fileReports.push({
+          relativePath: pf.relativePath,
+          classification:
+            pf.changeType === "deleted-managed-file" ? "applied_expected" : "unchanged_original",
+        });
       } else {
         fileReports.push({ relativePath: pf.relativePath, classification: "missing_unexpectedly" });
         conflicts.push(`Expected file "${pf.relativePath}" is unexpectedly missing.`);
@@ -242,7 +246,7 @@ export function recoverInterruptedOperation(
     }
 
     const currentHash = sha256(fs.readFileSync(resolved, "utf8"));
-    if (currentHash === pf.expectedNewHash) {
+    if (pf.expectedNewHash !== null && currentHash === pf.expectedNewHash) {
       fileReports.push({ relativePath: pf.relativePath, classification: "applied_expected" });
     } else if (pf.originalHash !== null && currentHash === pf.originalHash) {
       fileReports.push({ relativePath: pf.relativePath, classification: "unchanged_original" });
@@ -324,8 +328,16 @@ export function recoverInterruptedOperation(
     const bkpEntry = backup!.files.find((f) => f.relativePath === pf.relativePath)!;
     const absBkp = resolveSafeTargetPath(realRoot, bkpEntry.backupFilePath!);
     const backupContent = fs.readFileSync(absBkp, "utf8");
-    safeWriteFile(realRoot, pf.relativePath, backupContent, pf.expectedNewHash);
-    restoredFiles.push(pf.relativePath);
+    if (pf.changeType === "deleted-managed-file") {
+      if (!fs.existsSync(resolved)) {
+        safeWriteFile(realRoot, pf.relativePath, backupContent, null);
+        restoredFiles.push(pf.relativePath);
+      }
+      // If file still exists with originalHash, it was not yet deleted before crash; nothing to restore.
+    } else {
+      safeWriteFile(realRoot, pf.relativePath, backupContent, pf.expectedNewHash);
+      restoredFiles.push(pf.relativePath);
+    }
   }
 
   const finalJournal: TransactionJournalEntry = {

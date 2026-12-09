@@ -1,7 +1,17 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
 import path from "node:path";
 import type { ApprovalRecord, ResourceAction } from "../resources/index.js";
 import type { ScopedApprovalRecord } from "./state.js";
+
+function normalizeProjectPath(p: string): string {
+  const resolved = path.resolve(p);
+  try {
+    return fs.existsSync(resolved) ? fs.realpathSync(resolved) : resolved;
+  } catch {
+    return resolved;
+  }
+}
 
 export interface ApprovalScopeQuery {
   resourceId: string;
@@ -39,7 +49,7 @@ export function createScopedApproval(input: {
     resourceId: input.resourceId,
     action: input.action,
     version: input.version,
-    targetProject: path.resolve(input.targetProject),
+    targetProject: normalizeProjectPath(input.targetProject),
     environment: input.environment,
     status: input.status,
     source: input.source,
@@ -75,7 +85,7 @@ export function checkScopedApproval(
   records: ScopedApprovalRecord[],
   query: ApprovalScopeQuery
 ): ApprovalCheckResult {
-  const absProject = path.resolve(query.targetProject);
+  const absProject = normalizeProjectPath(query.targetProject);
   const now = query.now ?? new Date();
 
   // Find latest matching record for exact 5-tuple scope
@@ -84,7 +94,7 @@ export function checkScopedApproval(
       r.resourceId === query.resourceId &&
       r.action === query.action &&
       r.version === query.version &&
-      path.resolve(r.targetProject) === absProject &&
+      normalizeProjectPath(r.targetProject) === absProject &&
       r.environment === query.environment
   );
 

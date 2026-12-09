@@ -16,9 +16,9 @@ export type TransactionJournalState =
 
 export interface TransactionPlannedFile {
   relativePath: string;
-  changeType: "created" | "updated-managed-block" | "updated-managed-file";
+  changeType: "created" | "updated-managed-block" | "updated-managed-file" | "deleted-managed-file";
   originalHash: string | null;
-  expectedNewHash: string;
+  expectedNewHash: string | null;
   backupFilePath: string | null;
 }
 

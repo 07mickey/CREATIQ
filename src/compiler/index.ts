@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { inspectProject, type InspectOptions, type ProjectContextProfile } from "../inspector/index.js";
+import { inspectManagedBlockContent } from "../installer/file-operations.js";
 import {
   recommendSkills,
   type SkillIntelligenceReport,
@@ -70,15 +71,19 @@ function inspectManagedBlock(filePath: string): "configured" | "not_configured" 
   if (!fs.existsSync(filePath)) return "not_configured";
   try {
     const text = fs.readFileSync(filePath, "utf8");
-    const hasManagedBegin = text.includes("<!-- BEGIN CREATIQ MANAGED BLOCK:");
-    const hasManagedEnd = text.includes("<!-- END CREATIQ MANAGED BLOCK:");
-    if (hasManagedBegin && hasManagedEnd) return "configured";
-    if (hasManagedBegin !== hasManagedEnd) return "invalid";
+    const inspection = inspectManagedBlockContent(text, "creatiq-core");
+    if (inspection.status === "valid") return "configured";
+    if (inspection.status === "duplicate" || inspection.status === "malformed") return "invalid";
 
-    const hasStart = text.includes("<!-- CREATIQ:START -->");
-    const hasEnd = text.includes("<!-- CREATIQ:END -->");
-    if (hasStart && hasEnd) return "configured";
-    if (hasStart !== hasEnd) return "invalid";
+    // Also inspect legacy marker format conservatively
+    const startCount = text.split("<!-- CREATIQ:START -->").length - 1;
+    const endCount = text.split("<!-- CREATIQ:END -->").length - 1;
+    if (startCount === 1 && endCount === 1) {
+      return text.indexOf("<!-- CREATIQ:START -->") < text.indexOf("<!-- CREATIQ:END -->")
+        ? "configured"
+        : "invalid";
+    }
+    if (startCount > 0 || endCount > 0) return "invalid";
     return "not_configured";
   } catch {
     return "invalid";

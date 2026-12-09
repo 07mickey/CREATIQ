@@ -3,91 +3,25 @@ import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import { extractFrontmatter } from "../validator/index.js";
 import type { CanonicalModule } from "../skills/index.js";
+import {
+  getEmittedSkillDirName,
+  MAX_SKILL_DESC_LEN,
+  MAX_SKILL_NAME_LEN,
+  rewriteCanonicalMarkdownLinks,
+  SKILL_NAME_RE,
+  toAdapterSlug,
+} from "./shared.js";
 import type { AdapterEmitter, PlannedFileEmission } from "./types.js";
 
+export { MAX_SKILL_DESC_LEN, MAX_SKILL_NAME_LEN, SKILL_NAME_RE };
 export const VALID_ANTIGRAVITY_TRIGGERS = new Set([
   "always_on",
   "model_decision",
   "glob",
   "manual",
 ]);
-export const SKILL_NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-export const MAX_SKILL_NAME_LEN = 64;
-export const MAX_SKILL_DESC_LEN = 1024;
 export const MAX_RULE_CHARS_WARNING = 6000;
 export const MAX_AGGREGATE_ALWAYS_ON_CHARS_WARNING = 18000;
-
-export function toAntigravitySlug(id: string): string {
-  const slug = id
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return slug.slice(0, 48).replace(/-+$/g, "");
-}
-
-function getEmittedSkillDirName(mod: CanonicalModule): string {
-  const slug = toAntigravitySlug(mod.id);
-  const name = mod.kind === "workflow" ? `creatiq-workflow-${slug}` : `creatiq-${slug}`;
-  if (name.length > MAX_SKILL_NAME_LEN || !SKILL_NAME_RE.test(name)) {
-    throw new Error(`Invalid generated Antigravity skill name "${name}" from "${mod.id}".`);
-  }
-  return name;
-}
-
-function rewriteCanonicalLinks(
-  body: string,
-  fromMod: CanonicalModule,
-  fromEmittedRelPath: string,
-  moduleByCanonicalPath: Map<string, string>,
-  bundledRefMap: Map<string, string>,
-  sharedRefMap: Map<string, string>
-): string {
-  return body.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (full, label: string, rawTarget: string) => {
-    const trimmed = rawTarget.trim();
-    if (
-      trimmed.startsWith("http://") ||
-      trimmed.startsWith("https://") ||
-      trimmed.startsWith("#") ||
-      trimmed.startsWith("mailto:")
-    ) {
-      return full;
-    }
-
-    const [targetPathPart, hashPart] = trimmed.split("#");
-    const suffix = hashPart ? `#${hashPart}` : "";
-
-    // Resolve relative to canonical source file inside frameworkRoot
-    const canonicalResolved = path
-      .normalize(path.join(path.dirname(fromMod.filePath), targetPathPart))
-      .split(path.sep)
-      .join("/");
-
-    // 1. Check if it points to a bundled reference inside this skill or shared emitted references
-    const bundledRel = bundledRefMap.get(canonicalResolved) ?? sharedRefMap.get(canonicalResolved);
-    if (bundledRel) {
-      const relFromEmitted = path
-        .relative(path.dirname(fromEmittedRelPath), bundledRel)
-        .split(path.sep)
-        .join("/");
-      const formatted = relFromEmitted.startsWith(".") ? relFromEmitted : `./${relFromEmitted}`;
-      return `[${label}](${formatted}${suffix})`;
-    }
-
-    // 2. Check if it points to another emitted canonical module
-    const targetEmittedPath = moduleByCanonicalPath.get(canonicalResolved);
-    if (targetEmittedPath) {
-      const relFromEmitted = path
-        .relative(path.dirname(fromEmittedRelPath), targetEmittedPath)
-        .split(path.sep)
-        .join("/");
-      const formatted = relFromEmitted.startsWith(".") ? relFromEmitted : `./${relFromEmitted}`;
-      return `[${label}](${formatted}${suffix})`;
-    }
-
-    // 3. Do not emit broken relative links to un-selected canonical files
-    return `**${label}** (\`${canonicalResolved}\`)`;
-  });
-}
 
 export const antigravityEmitter: AdapterEmitter = {
   target: "antigravity",
@@ -108,7 +42,7 @@ export const antigravityEmitter: AdapterEmitter = {
     for (const mod of selectedModules) {
       const normCanon = mod.filePath.split(path.sep).join("/");
       if (mod.kind === "rule") {
-        const ruleFile = `.agents/rules/creatiq-${toAntigravitySlug(mod.id)}.md`;
+        const ruleFile = `.agents/rules/creatiq-${toAdapterSlug(mod.id)}.md`;
         if (seenNames.has(ruleFile)) {
           throw new Error(`Antigravity rule collision on "${ruleFile}".`);
         }
@@ -161,7 +95,7 @@ export const antigravityEmitter: AdapterEmitter = {
         }
 
         const emittedRelPath = moduleByCanonicalPath.get(mod.filePath.split(path.sep).join("/"))!;
-        const rewrittenBody = rewriteCanonicalLinks(
+        const rewrittenBody = rewriteCanonicalMarkdownLinks(
           body,
           mod,
           emittedRelPath,
@@ -234,7 +168,7 @@ export const antigravityEmitter: AdapterEmitter = {
           });
         }
 
-        const rewrittenBody = rewriteCanonicalLinks(
+        const rewrittenBody = rewriteCanonicalMarkdownLinks(
           body,
           mod,
           emittedRelPath,

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { AdapterTarget } from "../compiler/index.js";
 import type { TaskType } from "../skills/index.js";
-import { createScopedApproval, revokeScopedApproval } from "./approval.js";
+import { checkScopedApproval, createScopedApproval, revokeScopedApproval } from "./approval.js";
 import { createVerifiedBackup } from "./backup.js";
 import { safeWriteFile, sha256, upsertManagedBlock } from "./file-operations.js";
 import { acquireProjectLock, releaseProjectLock, type ProjectLockRecord } from "./lock.js";
@@ -32,6 +32,7 @@ export * from "./lock.js";
 export * from "./planner.js";
 export * from "./rollback.js";
 export * from "./state.js";
+export * from "./uninstall.js";
 export * from "./verification.js";
 
 export interface ApplyResult {
@@ -168,7 +169,7 @@ export function applyInstallationPlan(options: {
       preHash: string | null;
       finalContent: string;
       expectedNewHash: string;
-      changeType: TransactionPlannedFile["changeType"];
+      changeType: "created" | "updated-managed-block" | "updated-managed-file";
     }> = actionable.map((item) => {
       const existed = fs.existsSync(item.resolvedPath);
       const preContent = existed ? fs.readFileSync(item.resolvedPath, "utf8") : null;
@@ -182,7 +183,7 @@ export function applyInstallationPlan(options: {
             )
           : item.emission.content;
 
-      const changeType: TransactionPlannedFile["changeType"] =
+      const changeType: "created" | "updated-managed-block" | "updated-managed-file" =
         item.actionType === "create"
           ? "created"
           : item.actionType === "update-managed-block"
@@ -391,22 +392,39 @@ export function recordExplicitApproval(options: {
   projectRoot: string;
   planId: string;
   resourceId: string;
-  action: "install" | "reuse" | "connect_account";
+  action: "install" | "reuse" | "connect_account" | "browse" | "reference" | "download" | "modify" | "redistribute";
   version?: string;
   environment?: string;
   decision: "granted" | "rejected";
   evidenceSummary: string;
   expiresAt?: string | null;
 }) {
-  const absProject = path.resolve(options.projectRoot);
+  const absProject = fs.realpathSync(path.resolve(options.projectRoot));
+  const version = options.version ?? "unversioned";
+  const environment = options.environment ?? "local-dev";
   const { state } = loadInstallationState(absProject);
+
+  if (options.decision === "granted") {
+    const existing = checkScopedApproval(state.approvalRecords, {
+      resourceId: options.resourceId,
+      action: options.action,
+      version,
+      targetProject: absProject,
+      environment,
+      expectedEvidenceSummary: options.evidenceSummary,
+    });
+    if (existing.valid && existing.matchingRecord) {
+      return existing.matchingRecord;
+    }
+  }
+
   const record = createScopedApproval({
     planId: options.planId,
     resourceId: options.resourceId,
     action: options.action,
-    version: options.version ?? "unversioned",
+    version,
     targetProject: absProject,
-    environment: options.environment ?? "local-dev",
+    environment,
     status: options.decision,
     source: "explicit-cli-flag",
     evidenceSummary: options.evidenceSummary,
