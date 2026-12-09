@@ -1,0 +1,14 @@
+id: typescript
+name: TypeScript
+category: language-and-type-system
+docs_url: https://www.typescriptlang.org/docs/
+detection:
+  npm_packages: [typescript]
+  manifest_files: [package.json]
+  config_files: [tsconfig.json]
+  dependency_layouts: [node_modules, pnpm_store, yarn_pnp]
+  source_extensions: [.ts, .tsx, .mts, .cts]
+recommended_skills:
+  - engineering/frontend-architecture
+  - engineering/contract-preservation
+notes: "Presence of typescript in package.json does NOT prove the whole project is TypeScript. Inspect tsconfig.json (strict, allowJs, checkJs) and actual .ts/.tsx vs .js/.jsx files to handle JS/TS coexistence safely."

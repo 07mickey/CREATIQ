@@ -84,14 +84,48 @@ interface TechCatalogEntry {
     npm_packages?: string[];
     manifest_files?: string[];
     config_files?: string[];
+    dependency_layouts?: string[];
+    source_extensions?: string[];
     source_import_patterns?: string[];
+    css_directives?: string[];
   };
   recommended_skills: string[];
 }
 
-const JS_TS_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
+const JS_TS_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
+const CSS_EXTENSIONS = new Set([".css"]);
 const UNSUPPORTED_SFC_EXTENSIONS = new Set([".vue", ".svelte"]);
 const IGNORED_DIRS = new Set(["node_modules", ".git", "dist", "build", ".next", ".nuxt", "coverage"]);
+
+/**
+ * Extracts CSS at-rule directives (@import "tailwindcss", @tailwind base, @theme)
+ * while ignoring CSS comments and property-value string literals (e.g. content: "...").
+ */
+export function extractCssDirectives(cssText: string): string[] {
+  const withoutComments = cssText.replace(/\/\*[\s\S]*?\*\//g, " ");
+  const found = new Set<string>();
+  for (const rawLine of withoutComments.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line.startsWith("@")) continue;
+    const importMatch = line.match(/^@import\s+["']([^"']+)["']/);
+    if (importMatch) {
+      found.add(`@import "${importMatch[1]}"`);
+      found.add(`@import '${importMatch[1]}'`);
+    }
+    const tailwindMatch = line.match(/^@tailwind\s+(base|components|utilities)\b/);
+    if (tailwindMatch) {
+      found.add(`@tailwind ${tailwindMatch[1]}`);
+    }
+    if (/^@theme\b/.test(line)) {
+      found.add("@theme");
+    }
+  }
+  return Array.from(found);
+}
+
+function isJsExtension(ext: string): boolean {
+  return ext === ".js" || ext === ".jsx" || ext === ".mjs" || ext === ".cjs";
+}
 
 function isTestFilePath(relPath: string): boolean {
   const normalized = relPath.split(path.sep).join("/");
@@ -331,11 +365,13 @@ function collectSourceFiles(
   maxFiles: number
 ): {
   files: string[];
+  cssFiles: string[];
   scannedDirs: string[];
   incomplete: boolean;
   notes: string[];
 } {
   const files: string[] = [];
+  const cssFiles: string[] = [];
   const scannedDirs: string[] = [];
   const notes: string[] = [];
   let incomplete = false;
@@ -345,6 +381,7 @@ function collectSourceFiles(
   if (targetDirs.length === 0) {
     return {
       files: [],
+      cssFiles: [],
       scannedDirs: [],
       incomplete: true,
       notes: ["No matching source directories found to scan."],
@@ -378,6 +415,12 @@ function collectSourceFiles(
           unsupportedSfcCount++;
           continue;
         }
+        if (CSS_EXTENSIONS.has(ext)) {
+          if (cssFiles.length < maxFiles) {
+            cssFiles.push(path.join(current, entry.name));
+          }
+          continue;
+        }
         if (JS_TS_EXTENSIONS.has(ext)) {
           if (files.length >= maxFiles) {
             incomplete = true;
@@ -387,7 +430,7 @@ function collectSourceFiles(
                 `Skipped ${unsupportedSfcCount} unsupported SFC file(s) (.vue/.svelte).`
               );
             }
-            return { files, scannedDirs, incomplete, notes };
+            return { files, cssFiles, scannedDirs, incomplete, notes };
           }
           files.push(path.join(current, entry.name));
         }
@@ -402,7 +445,7 @@ function collectSourceFiles(
     );
   }
 
-  return { files, scannedDirs, incomplete, notes };
+  return { files, cssFiles, scannedDirs, incomplete, notes };
 }
 
 function checkNodeRuntime(): { state: RuntimeState; version: string | null } {
@@ -455,6 +498,7 @@ export function inspectProject(
   const sourceScan = options.skipSourceScan
     ? {
         files: [],
+        cssFiles: [],
         scannedDirs: [],
         incomplete: true,
         notes: ["Source scan skipped by configuration."],
@@ -472,6 +516,17 @@ export function inspectProject(
     }
   }
 
+  const parsedCssDirectives = new Map<string, string[]>();
+  for (const cssFile of sourceScan.cssFiles) {
+    try {
+      const content = fs.readFileSync(cssFile, "utf8");
+      parsedCssDirectives.set(cssFile, extractCssDirectives(content));
+    } catch {
+      sourceScan.incomplete = true;
+      sourceScan.notes.push(`Could not read ${path.relative(absRoot, cssFile)}`);
+    }
+  }
+
   const nodeRuntime =
     options.checkRuntime === false
       ? { state: "unknown" as RuntimeState, version: null }
@@ -482,6 +537,7 @@ export function inspectProject(
     "tailwind.config.js",
     "tailwind.config.ts",
     "tailwind.config.mjs",
+    "tailwind.config.cjs",
     "postcss.config.js",
     "postcss.config.mjs",
   ]) {
@@ -534,9 +590,21 @@ export function inspectProject(
             : "unknown";
       installedVersion = runtimeVersion;
     } else if (npmPkgs.length > 0) {
-      const check = checkInstalledPackage(absRoot, pm.layout, pm.hasNodeModules, npmPkgs[0]);
-      dependencyInstalled = check.state;
-      installedVersion = check.version;
+      let resolvedState: InstalledState = "not_installed";
+      let resolvedVer: string | null = null;
+      for (const pkg of npmPkgs) {
+        const check = checkInstalledPackage(absRoot, pm.layout, pm.hasNodeModules, pkg);
+        if (check.state === "installed") {
+          resolvedState = "installed";
+          resolvedVer = check.version;
+          break;
+        }
+        if (check.state === "unknown") {
+          resolvedState = "unknown";
+        }
+      }
+      dependencyInstalled = resolvedState;
+      installedVersion = resolvedVer;
     }
 
     const matchedFiles: string[] = [];
@@ -544,7 +612,68 @@ export function inspectProject(
     let sourceUsageDetected: SourceUsageState;
     const scanNotes = [...sourceScan.notes];
 
-    if (npmPkgs.length === 0) {
+    const matchedConfigs = (tech.detection.config_files ?? []).filter((cfg) =>
+      fs.existsSync(path.join(absRoot, cfg))
+    );
+    if (matchedConfigs.length > 0) {
+      scanNotes.push(`Config file(s) present: ${matchedConfigs.join(", ")}.`);
+    }
+
+    const sourceExts = tech.detection.source_extensions ?? [];
+    const cssDirectives = tech.detection.css_directives ?? [];
+
+    if (sourceExts.length > 0) {
+      const extSet = new Set(sourceExts);
+      let jsFilesCount = 0;
+      for (const fPath of sourceScan.files) {
+        const ext = path.extname(fPath);
+        if (isJsExtension(ext)) jsFilesCount++;
+        if (extSet.has(ext)) {
+          const relPath = path.relative(absRoot, fPath);
+          if (isTestFilePath(relPath)) testMatchedFiles.push(relPath);
+          else matchedFiles.push(relPath);
+        }
+      }
+      if (matchedFiles.length > 0 && jsFilesCount > 0) {
+        scanNotes.push(
+          `Coexists with ${jsFilesCount} JS/JSX file(s); TypeScript does not cover the entire project.`
+        );
+      }
+      if (matchedFiles.length > 0) {
+        sourceUsageDetected = "USAGE_DETECTED";
+      } else if (testMatchedFiles.length > 0) {
+        sourceUsageDetected = "TEST_USAGE_DETECTED";
+      } else if (sourceScan.incomplete) {
+        sourceUsageDetected = "USAGE_UNKNOWN_OR_INCOMPLETE";
+      } else {
+        sourceUsageDetected = "NO_USAGE_DETECTED_IN_SCANNED_FILES";
+      }
+    } else if (cssDirectives.length > 0) {
+      const directiveSet = new Set(cssDirectives);
+      for (const [cssPath, foundDirectives] of parsedCssDirectives.entries()) {
+        if (foundDirectives.some((d) => directiveSet.has(d))) {
+          const relPath = path.relative(absRoot, cssPath);
+          if (isTestFilePath(relPath)) testMatchedFiles.push(relPath);
+          else matchedFiles.push(relPath);
+        }
+      }
+      for (const [fPath, specs] of parsedSpecifiers.entries()) {
+        if (specs.some((s) => npmPkgs.some((pkg) => matchesPackageSpecifier(s, pkg)))) {
+          const relPath = path.relative(absRoot, fPath);
+          if (isTestFilePath(relPath)) testMatchedFiles.push(relPath);
+          else matchedFiles.push(relPath);
+        }
+      }
+      if (matchedFiles.length > 0) {
+        sourceUsageDetected = "USAGE_DETECTED";
+      } else if (testMatchedFiles.length > 0) {
+        sourceUsageDetected = "TEST_USAGE_DETECTED";
+      } else if (sourceScan.incomplete) {
+        sourceUsageDetected = "USAGE_UNKNOWN_OR_INCOMPLETE";
+      } else {
+        sourceUsageDetected = "NO_USAGE_DETECTED_IN_SCANNED_FILES";
+      }
+    } else if (npmPkgs.length === 0) {
       sourceUsageDetected = "USAGE_UNKNOWN_OR_INCOMPLETE";
       scanNotes.push("No static package import target defined for this technology.");
     } else {
