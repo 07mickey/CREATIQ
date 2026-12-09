@@ -190,10 +190,19 @@ export function evaluateResourceGovernance(
     );
   } else if (
     resource.capability_class === "visual-reference-only" &&
-    (action === "reuse" || action === "download" || action === "modify")
+    (action === "reuse" || action === "download" || action === "modify" || action === "install")
   ) {
     legalPermission = "DENIED";
-    reasons.push("Resource is visual-reference-only; copying/downloading assets is not permitted.");
+    reasons.push("Resource is visual-reference-only; copying, downloading, or installing assets is not permitted.");
+    evidenceOrMissingInfo.push(`capability_class=${resource.capability_class}`);
+  } else if (
+    action === "install" &&
+    (resource.capability_class === "static-asset-generator" ||
+      ((resource.integration_methods ?? []).length > 0 &&
+        (resource.integration_methods ?? []).every((m) => m.startsWith("manual-"))))
+  ) {
+    legalPermission = "DENIED";
+    reasons.push("Resource is manual-only and does not permit automated CLI/package installation.");
     evidenceOrMissingInfo.push(`capability_class=${resource.capability_class}`);
   } else if (action === "redistribute" && redistAllowed === false) {
     legalPermission = "DENIED";
@@ -224,6 +233,15 @@ export function evaluateResourceGovernance(
     }
     if (licenseType.includes("mit")) {
       conditions.push("Preserve MIT copyright/license notice when redistributing source.");
+    }
+    if (
+      action === "download" &&
+      (resource.capability_class === "static-asset-generator" || resource.capability_class === "asset-pack")
+    ) {
+      conditions.push("Manual export/download only; automated website scraping or bulk harvesting is prohibited.");
+    }
+    if (resource.pricing_and_account?.paid_features === true) {
+      conditions.push("Contains paid/Pro tier features; verify free/OSS tier scope or hold a valid commercial license.");
     }
   }
 

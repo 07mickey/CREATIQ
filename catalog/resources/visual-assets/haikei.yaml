@@ -26,7 +26,7 @@ licensing:
 
 pricing_and_account:
   free_tier: true
-  paid_features: true
+  paid_features: false
   account_required: false
 
 requirements:
