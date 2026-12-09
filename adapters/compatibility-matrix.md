@@ -4,10 +4,11 @@
 
 ## 1. Status Definitions
 
-- **`VERIFIED`**: Confirmed in a live local session or automated end-to-end test against the target runtime.
+- **`VERIFIED` (`RUNTIME_VERIFIED`)**: Confirmed in a live local session or automated end-to-end test against the target runtime.
+- **`STATIC_VERIFIED`**: Generated adapter files pass CREATIQ's structural, frontmatter, and relative-link validators without live agent execution.
 - **`DOCUMENTED`**: Confirmed in official vendor/standard documentation, not yet runtime-tested in this environment.
 - **`PARTIAL`**: Some capabilities work while others are missing or require workarounds (explained below).
-- **`NOT_VERIFIED`**: Target runtime was unavailable or not executed in this environment; does not imply unsupported.
+- **`NOT_VERIFIED`**: Target runtime was unavailable or not executed in this environment (`claude`, `codex`, `copilot`, `cursor`, `gemini`, `opencode` not installed/run here); does not imply unsupported.
 - **`UNSUPPORTED`**: Confirmed unsupported by official documentation or architecture.
 - **`UNKNOWN`**: Insufficient official evidence to classify.
 
@@ -35,3 +36,13 @@
 - **Cursor:** `AGENTS.md` is plain Markdown without frontmatter; `.cursor/rules/*.mdc` provides `alwaysApply`, `globs`, and `description`.
 - **GitHub Copilot:** Supports `AGENTS.md`, `.github/copilot-instructions.md`, and `.github/instructions/*.instructions.md` (`applyTo`).
 - **Gemini CLI:** Hierarchical `GEMINI.md` (`~/.gemini/GEMINI.md` -> root -> JIT subdirectories); supports `AGENTS.md` when `contextFileName` is configured.
+
+---
+
+## 4. Manual Runtime Verification Procedure (For Uninstalled Agents)
+
+When a target agent CLI (`claude`, `codex`, `copilot`, `cursor`, `gemini`, `opencode`) becomes available:
+1. Copy `examples/starter-app` to a disposable directory `/tmp/creatiq-rt-test`.
+2. Install the target adapter: `node dist/src/cli/index.js install /tmp/creatiq-rt-test --target <claude-code|agents-md> --apply`.
+3. Launch the target agent inside `/tmp/creatiq-rt-test` and ask it to list active skills/rules and evaluate `react-bits` vs. `magic-ui` for a new hero section.
+4. Confirm the agent loads the emitted rules/skills, enforces `REQUIRES_REVIEW` on `magic-ui`, and respects `AGENTS.md` / `CLAUDE.md` boundaries without modifying global config.

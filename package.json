@@ -17,7 +17,10 @@
     "workflows/",
     "catalog/",
     "adapters/",
+    "docs/",
+    "examples/starter-app/",
     "README.md",
+    "CONTRIBUTING.md",
     "LICENSE",
     "CHANGELOG.md"
   ],
