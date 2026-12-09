@@ -53,7 +53,7 @@ Usage:
   creatiq install [path] [--target antigravity|claude-code|agents-md] [--plan|--apply|--status|--recover|--rollback <op-id>] [--resource <id>] [--resource-version <ver>] [--confirm-merge] [--json]
   creatiq uninstall [path] [--operation <op-id>] [--confirm] [--json]
   creatiq approvals list [path] [--json]
-  creatiq approvals grant [path] --resource <id> --action <action> [--version <ver>] [--env <env>] [--expires <iso>] [--confirm|--reject] [--json]
+  creatiq approvals grant [path] --resource <id> --action <action> [--version <ver>] [--env <env>] [--expires <iso>] [--security-reviewed] [--confirm|--reject] [--json]
   creatiq approvals revoke [path] <approval-id> [--json]
   creatiq skills list [path] [--json]
   creatiq resources list [--category <category>] [--json]
@@ -568,7 +568,7 @@ async function runCommand(): Promise<void> {
         const parsed = parseArgs(
           args.slice(2),
           new Set(["--resource", "--action", "--version", "--env", "--expires"]),
-          new Set(["--confirm", "--reject", "--json"]),
+          new Set(["--confirm", "--reject", "--security-reviewed", "--json"]),
           jsonFlag
         );
         if (parsed.positionals.length > 1) {
@@ -619,12 +619,17 @@ async function runCommand(): Promise<void> {
           fail(`Cannot pass both --confirm and --reject.`, jsonFlag);
         }
 
-        // Evaluate legal, access, and security gates BEFORE allowing user approval
+        // Security approval is a manual attestation, not an automated scanner result.
+        const securityReviewed = Boolean(parsed.flags.get("--security-reviewed"));
         const gov = evaluateResourceGovernance(res, action, {
           version,
           targetProject: absProject,
           environment,
           compatibleWithProject: true,
+          securityRisk: securityReviewed ? "NONE" : "UNVERIFIED",
+          securityReason: securityReviewed
+            ? "User explicitly attested to a manual security review; no automated scanner was run."
+            : "No security review was attested. Use --security-reviewed only after reviewing dependency provenance, install scripts, and known vulnerabilities.",
         });
 
         if (
@@ -653,7 +658,7 @@ async function runCommand(): Promise<void> {
           );
         }
 
-        const evidenceSummary = `${res.licensing.type} (verified ${res.last_verified ?? "unknown"})`;
+        const evidenceSummary = `${res.licensing.type} (verified ${res.last_verified ?? "unknown"})${securityReviewed ? "; security-reviewed:manual (no automated scanner)" : ""}`;
 
         let decision: "granted" | "rejected";
         if (rejectFlag) {
