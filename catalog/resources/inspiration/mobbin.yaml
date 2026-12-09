@@ -1,0 +1,40 @@
+id: mobbin
+name: Mobbin
+category: inspiration
+subcategory: app-and-web-ui-patterns
+capability_class: visual-reference-only
+official_url: https://mobbin.com
+docs_url: https://mobbin.com
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [agnostic]
+access_methods:
+  public_docs: unknown
+  api: false
+  mcp_server: false
+  cli: false
+integration_methods:
+  - research-reference-only
+
+licensing:
+  type: "Proprietary / Copyrighted Screenshots"
+  attribution_required: unknown
+  redistribution_allowed: false
+  verification_note: "Visual reference gallery only. Do not bypass auth/paywalls or copy copyrighted product assets."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: true
+  account_required: true
+
+requirements:
+  dependencies: []
+  install_approval_required: false
+
+quality_notes:
+  accessibility: "N/A (visual reference gallery)."
+  security: "Level 1 public browsing only; never bypass login or paywall."
+  known_limitations:
+    - "Gated features require a paid account."

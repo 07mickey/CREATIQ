@@ -1,0 +1,38 @@
+id: 21st-dev
+name: 21st.dev
+category: component-libraries
+subcategory: community-ui-components
+capability_class: copy-paste-snippet
+official_url: https://21st.dev
+docs_url: https://21st.dev
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [react]
+access_methods:
+  public_docs: unknown
+  api: unknown
+  mcp_server: unknown
+  cli: unknown
+integration_methods: []
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Unverified: check per-component or platform license before reuse."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: true
+
+quality_notes:
+  accessibility: "Unknown until verified per component."
+  security: "REQUIRES_REVIEW: Verify license and dependencies before integrating."
+  known_limitations: []

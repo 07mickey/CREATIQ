@@ -1,0 +1,39 @@
+id: land-book
+name: Land-book
+category: inspiration
+subcategory: landing-page-gallery
+capability_class: visual-reference-only
+official_url: https://land-book.com
+docs_url: https://land-book.com
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [agnostic]
+access_methods:
+  public_docs: unknown
+  api: false
+  mcp_server: false
+  cli: false
+integration_methods:
+  - research-reference-only
+
+licensing:
+  type: "Curated Showcase (Third-Party Sites)"
+  attribution_required: unknown
+  redistribution_allowed: false
+  verification_note: "Visual inspiration gallery only."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: false
+
+quality_notes:
+  accessibility: "N/A (inspiration gallery)."
+  security: "Level 1 public research only."
+  known_limitations: []

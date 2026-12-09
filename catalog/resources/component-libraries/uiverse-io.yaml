@@ -1,0 +1,38 @@
+id: uiverse-io
+name: Uiverse.io
+category: component-libraries
+subcategory: community-css-ui-elements
+capability_class: copy-paste-snippet
+official_url: https://uiverse.io
+docs_url: https://uiverse.io
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [agnostic]
+access_methods:
+  public_docs: unknown
+  api: unknown
+  mcp_server: unknown
+  cli: unknown
+integration_methods: []
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Unverified: community-submitted elements may carry specific licenses; check before reuse."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: false
+
+quality_notes:
+  accessibility: "Unknown until verified; community CSS snippets often require keyboard/ARIA review."
+  security: "REQUIRES_REVIEW: Verify license and accessibility before integrating."
+  known_limitations: []

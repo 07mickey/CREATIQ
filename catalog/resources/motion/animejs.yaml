@@ -1,0 +1,41 @@
+id: animejs
+name: Anime.js
+category: motion
+subcategory: animation-engine
+capability_class: npm-library
+official_url: https://animejs.com
+docs_url: https://animejs.com/documentation
+repo_url: https://github.com/juliangarnier/anime
+
+verification_status: verified
+last_verified: "2026-12-09"
+
+frameworks: [agnostic, javascript, react]
+access_methods:
+  public_docs: true
+  api: false
+  mcp_server: false
+  cli: false
+integration_methods:
+  - npm-install
+
+licensing:
+  type: MIT
+  attribution_required: false
+  redistribution_allowed: true
+  verification_note: "Verified MIT license on github.com/juliangarnier/anime and npmjs.com/package/animejs."
+
+pricing_and_account:
+  free_tier: true
+  paid_features: false
+  account_required: false
+
+requirements:
+  dependencies: [animejs]
+  install_approval_required: true
+
+quality_notes:
+  accessibility: "Imperative animation engine; implement prefers-reduced-motion guards explicitly."
+  security: "Requires Level 3 approval before running npm install animejs."
+  known_limitations:
+    - "Imperative DOM API requires careful cleanup inside React/framework lifecycles."

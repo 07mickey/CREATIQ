@@ -1,0 +1,14 @@
+id: threejs
+name: Three.js
+category: 3d-graphics
+detection:
+  npm_packages: [three]
+  dependency_layouts: [node_modules, pnpm_store, yarn_pnp]
+  source_import_patterns:
+    - "from 'three'"
+    - 'from "three"'
+recommended_skills:
+  - engineering/frontend-architecture
+  - resource/resource-evaluation
+  - quality/accessibility-audit
+notes: "Check bundle size, lazy-loading boundaries, WebGL fallback, and reduced-motion/keyboard accessibility."

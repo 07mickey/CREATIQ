@@ -1,0 +1,39 @@
+id: component-gallery
+name: Component Gallery
+category: component-libraries
+subcategory: design-system-component-index
+capability_class: visual-reference-only
+official_url: https://component.gallery
+docs_url: https://component.gallery
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [agnostic]
+access_methods:
+  public_docs: unknown
+  api: unknown
+  mcp_server: unknown
+  cli: false
+integration_methods:
+  - research-reference-only
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Index of third-party design systems; check each linked design system's own license."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: false
+
+quality_notes:
+  accessibility: "Useful for comparing industry component naming and patterns."
+  security: "Reference index only; do not copy third-party code without checking its source license."
+  known_limitations: []

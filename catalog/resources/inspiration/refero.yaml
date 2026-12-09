@@ -1,0 +1,39 @@
+id: refero
+name: Refero / Refero Styles
+category: inspiration
+subcategory: web-design-reference
+capability_class: visual-reference-only
+official_url: https://refero.design
+docs_url: https://refero.design
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [agnostic]
+access_methods:
+  public_docs: unknown
+  api: false
+  mcp_server: false
+  cli: false
+integration_methods:
+  - research-reference-only
+
+licensing:
+  type: "Proprietary / Visual Reference"
+  attribution_required: unknown
+  redistribution_allowed: false
+  verification_note: "Visual reference gallery only; check site terms before automated access."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: false
+
+quality_notes:
+  accessibility: "N/A (visual reference gallery)."
+  security: "Level 1 public research only; do not scrape."
+  known_limitations: []

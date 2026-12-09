@@ -1,0 +1,42 @@
+id: shadcn-ui
+name: shadcn/ui
+category: component-libraries
+subcategory: accessible-ui-primitives
+capability_class: cli-registry
+official_url: https://ui.shadcn.com
+docs_url: https://ui.shadcn.com/docs
+repo_url: https://github.com/shadcn-ui/ui
+
+verification_status: verified
+last_verified: "2026-12-09"
+
+frameworks: [react, nextjs]
+access_methods:
+  public_docs: true
+  api: unknown
+  mcp_server: unknown
+  cli: "npx shadcn@latest init / add <component>"
+integration_methods:
+  - cli-add
+  - copy-adapt-source
+
+licensing:
+  type: MIT
+  attribution_required: false
+  redistribution_allowed: true
+  verification_note: "Verified MIT license on github.com/shadcn-ui/ui. Preserve MIT notice if redistributing."
+
+pricing_and_account:
+  free_tier: true
+  paid_features: false
+  account_required: false
+
+requirements:
+  dependencies: [tailwindcss, radix-ui-primitives]
+  install_approval_required: true
+
+quality_notes:
+  accessibility: "Built on accessible primitives (Radix UI / Base UI); verify keyboard & focus states after customization."
+  security: "Running npx shadcn executes CLI and may install npm peer dependencies; requires Level 3 approval."
+  known_limitations:
+    - "Primarily designed for React + Tailwind CSS ecosystems."

@@ -1,0 +1,38 @@
+id: open-peeps
+name: Open Peeps
+category: visual-assets
+subcategory: hand-drawn-illustrations
+capability_class: asset-pack
+official_url: https://www.openpeeps.com
+docs_url: https://www.openpeeps.com
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [agnostic]
+access_methods:
+  public_docs: unknown
+  api: false
+  mcp_server: false
+  cli: false
+integration_methods: []
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Unverified: check official Open Peeps license (historically CC0; verify current terms before use)."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: false
+
+quality_notes:
+  accessibility: "Add alt text or aria-hidden='true' when decorative."
+  security: "REQUIRES_REVIEW: Verify license before integrating."
+  known_limitations: []

@@ -1,0 +1,39 @@
+id: realtime-colors
+name: Realtime Colors
+category: color-design-systems
+subcategory: color-palette-visualizer
+capability_class: token-generator
+official_url: https://www.realtimecolors.com
+docs_url: https://www.realtimecolors.com
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [agnostic]
+access_methods:
+  public_docs: unknown
+  api: false
+  mcp_server: false
+  cli: false
+integration_methods:
+  - manual-export-tokens
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Unverified: check site terms; exported color hex values should still be verified for WCAG AA contrast."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: false
+
+requirements:
+  dependencies: []
+  install_approval_required: false
+
+quality_notes:
+  accessibility: "Always verify resulting foreground/background contrast ratios (>= 4.5:1 normal text)."
+  security: "No package installation required."
+  known_limitations: []

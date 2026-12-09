@@ -1,0 +1,38 @@
+id: spline
+name: Spline
+category: 3d-maps
+subcategory: 3d-design-and-embed
+capability_class: hosted-sdk
+official_url: https://spline.design
+docs_url: https://docs.spline.design
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [agnostic, react, nextjs]
+access_methods:
+  public_docs: unknown
+  api: unknown
+  mcp_server: unknown
+  cli: unknown
+integration_methods: []
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Unverified: check Spline Terms of Service, watermark/free-tier rules, and SDK license before use."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: true
+  account_required: true
+
+requirements:
+  dependencies: []
+  install_approval_required: true
+
+quality_notes:
+  accessibility: "Verify WebGL fallback, bundle size, and reduced-motion support."
+  security: "Requires Level 3 approval for SDK installation or account/hosted-embed connection."
+  known_limitations: []

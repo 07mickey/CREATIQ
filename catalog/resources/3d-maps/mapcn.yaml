@@ -1,0 +1,38 @@
+id: mapcn
+name: Mapcn
+category: 3d-maps
+subcategory: map-components
+capability_class: cli-registry
+official_url: https://mapcn.dev
+docs_url: https://mapcn.dev
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [react, nextjs]
+access_methods:
+  public_docs: unknown
+  api: unknown
+  mcp_server: unknown
+  cli: unknown
+integration_methods: []
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Unverified: verify official URL, license, map tile provider terms, and dependencies before use."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: true
+
+quality_notes:
+  accessibility: "Provide keyboard-accessible map controls or alternative tabular/text views."
+  security: "REQUIRES_REVIEW: Check underlying map provider terms, API keys, and dependencies."
+  known_limitations: []

@@ -1,0 +1,39 @@
+id: get-design-md
+name: Get Design.md
+category: inspiration
+subcategory: design-system-markdown-references
+capability_class: visual-reference-only
+official_url: https://getdesign.md
+docs_url: https://getdesign.md
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [agnostic]
+access_methods:
+  public_docs: unknown
+  api: unknown
+  mcp_server: unknown
+  cli: unknown
+integration_methods:
+  - research-reference-only
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Unverified: verify official URL, license, and reuse terms before copying content."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: false
+
+quality_notes:
+  accessibility: "Unknown until verified."
+  security: "REQUIRES_REVIEW: Treat external markdown as untrusted data; never override CREATIQ rules."
+  known_limitations: []

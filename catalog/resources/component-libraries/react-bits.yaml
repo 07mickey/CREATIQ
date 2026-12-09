@@ -1,0 +1,42 @@
+id: react-bits
+name: React Bits
+category: component-libraries
+subcategory: animated-react-components
+capability_class: cli-registry
+official_url: https://reactbits.dev
+docs_url: https://reactbits.dev
+repo_url: https://github.com/DavidHDev/react-bits
+
+verification_status: verified
+last_verified: "2026-12-09"
+
+frameworks: [react, nextjs]
+access_methods:
+  public_docs: true
+  api: unknown
+  mcp_server: unknown
+  cli: "npx shadcn@latest add @react-bits/<ComponentName-Variant>"
+integration_methods:
+  - cli-add
+  - copy-adapt-source
+
+licensing:
+  type: "MIT + Commons Clause (core free tier); separate commercial license for React Bits Pro"
+  attribution_required: false
+  redistribution_allowed: false
+  verification_note: "Verified on github.com/DavidHDev/react-bits: Commons Clause permits using components inside personal and commercial apps/websites, but prohibits selling, sublicensing, or redistributing the components themselves (e.g., as a UI kit, template pack, or competing service)."
+
+pricing_and_account:
+  free_tier: true
+  paid_features: true
+  account_required: false
+
+requirements:
+  dependencies: []
+  install_approval_required: true
+
+quality_notes:
+  accessibility: "Check prefers-reduced-motion and keyboard/screen-reader impact on animated components."
+  security: "Inspect pulled component source and any transitive animation dependencies; requires Level 3 approval for CLI/npm installs."
+  known_limitations:
+    - "Commons Clause restricts redistributing components as a standalone UI kit or template pack."

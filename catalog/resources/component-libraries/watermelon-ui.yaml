@@ -1,0 +1,38 @@
+id: watermelon-ui
+name: Watermelon UI
+category: component-libraries
+subcategory: ui-components
+capability_class: copy-paste-snippet
+official_url: https://watermelon.sh
+docs_url: https://watermelon.sh
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [react]
+access_methods:
+  public_docs: unknown
+  api: unknown
+  mcp_server: unknown
+  cli: unknown
+integration_methods: []
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Unverified: check official site/repo for license and terms."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: true
+
+quality_notes:
+  accessibility: "Unknown until verified."
+  security: "REQUIRES_REVIEW: Verify license and dependencies before integrating."
+  known_limitations: []

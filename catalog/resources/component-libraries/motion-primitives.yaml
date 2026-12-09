@@ -1,0 +1,38 @@
+id: motion-primitives
+name: Motion Primitives
+category: component-libraries
+subcategory: animated-ui-primitives
+capability_class: copy-paste-snippet
+official_url: https://motion-primitives.com
+docs_url: https://motion-primitives.com/docs
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [react]
+access_methods:
+  public_docs: unknown
+  api: unknown
+  mcp_server: unknown
+  cli: unknown
+integration_methods: []
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Unverified: check official repository/docs for license and Motion dependency requirements."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: true
+
+quality_notes:
+  accessibility: "Unknown until verified."
+  security: "REQUIRES_REVIEW: Verify license and dependencies before integrating."
+  known_limitations: []

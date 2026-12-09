@@ -1,0 +1,17 @@
+id: react
+name: React
+category: ui-framework
+detection:
+  npm_packages: [react, react-dom]
+  manifest_files: [package.json]
+  dependency_layouts: [node_modules, pnpm_store, yarn_pnp]
+  source_import_patterns:
+    - "from 'react'"
+    - 'from "react"'
+    - "from 'react-dom'"
+    - 'from "react-dom"'
+recommended_skills:
+  - component/component-evaluation
+  - engineering/frontend-architecture
+  - quality/accessibility-audit
+notes: "Distinguish declared in package.json, locally installed, and active source usage."

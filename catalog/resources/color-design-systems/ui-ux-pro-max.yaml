@@ -1,0 +1,39 @@
+id: ui-ux-pro-max
+name: UI UX Pro Max
+category: color-design-systems
+subcategory: design-intelligence-candidate
+capability_class: visual-reference-only
+official_url: https://example.invalid
+docs_url: https://example.invalid
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [unknown]
+access_methods:
+  public_docs: unknown
+  api: unknown
+  mcp_server: unknown
+  cli: unknown
+integration_methods: []
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Unverified optional resource candidate: official URL, license, terms, and integration capabilities must be verified before any reuse."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: true
+
+quality_notes:
+  accessibility: "Unknown until verified."
+  security: "REQUIRES_REVIEW: Unverified optional candidate; do not install or integrate without verification and approval."
+  known_limitations:
+    - "Official URL and capabilities unverified; placeholder URLs must be replaced upon verification."

@@ -1,0 +1,38 @@
+id: 3dicons
+name: 3Dicons
+category: visual-assets
+subcategory: 3d-icon-pack
+capability_class: asset-pack
+official_url: https://3dicons.co
+docs_url: https://3dicons.co
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [agnostic]
+access_methods:
+  public_docs: unknown
+  api: unknown
+  mcp_server: unknown
+  cli: unknown
+integration_methods: []
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Unverified: check official 3dicons.co license and attribution requirements before use."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: false
+
+quality_notes:
+  accessibility: "Optimize image weight and provide alt text or aria-hidden='true'."
+  security: "REQUIRES_REVIEW: Verify license before integrating."
+  known_limitations: []

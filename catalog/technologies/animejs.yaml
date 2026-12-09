@@ -1,0 +1,14 @@
+id: animejs
+name: Anime.js
+category: animation
+detection:
+  npm_packages: [animejs]
+  dependency_layouts: [node_modules, pnpm_store, yarn_pnp]
+  source_import_patterns:
+    - "from 'animejs'"
+    - 'from "animejs"'
+recommended_skills:
+  - rule/anti-slop-design
+  - engineering/frontend-architecture
+  - quality/accessibility-audit
+notes: "Verify prefers-reduced-motion handling and avoid layout-thrashing animations."

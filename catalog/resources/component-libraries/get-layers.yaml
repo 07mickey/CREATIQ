@@ -1,0 +1,38 @@
+id: get-layers
+name: Get Layers
+category: component-libraries
+subcategory: ui-components
+capability_class: copy-paste-snippet
+official_url: https://getlayers.dev
+docs_url: https://getlayers.dev
+
+verification_status: unverified
+last_verified: null
+
+frameworks: [unknown]
+access_methods:
+  public_docs: unknown
+  api: unknown
+  mcp_server: unknown
+  cli: unknown
+integration_methods: []
+
+licensing:
+  type: unknown
+  attribution_required: unknown
+  redistribution_allowed: unknown
+  verification_note: "Unverified: check official site for license, pricing, and supported frameworks."
+
+pricing_and_account:
+  free_tier: unknown
+  paid_features: unknown
+  account_required: unknown
+
+requirements:
+  dependencies: []
+  install_approval_required: true
+
+quality_notes:
+  accessibility: "Unknown until verified."
+  security: "REQUIRES_REVIEW: Verify license and terms before integrating."
+  known_limitations: []

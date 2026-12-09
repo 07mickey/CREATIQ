@@ -1,0 +1,41 @@
+id: threejs
+name: Three.js
+category: 3d-maps
+subcategory: 3d-webgl-webgpu-engine
+capability_class: npm-engine
+official_url: https://threejs.org
+docs_url: https://threejs.org/docs
+repo_url: https://github.com/mrdoob/three.js
+
+verification_status: verified
+last_verified: "2026-12-09"
+
+frameworks: [agnostic, javascript, react]
+access_methods:
+  public_docs: true
+  api: false
+  mcp_server: false
+  cli: false
+integration_methods:
+  - npm-install
+
+licensing:
+  type: MIT
+  attribution_required: false
+  redistribution_allowed: true
+  verification_note: "Verified MIT license on github.com/mrdoob/three.js and npmjs.com/package/three."
+
+pricing_and_account:
+  free_tier: true
+  paid_features: false
+  account_required: false
+
+requirements:
+  dependencies: [three]
+  install_approval_required: true
+
+quality_notes:
+  accessibility: "Provide non-WebGL fallback content, keyboard controls if interactive, and reduced-motion pause options."
+  security: "Heavy 3D bundle; lazy-load canvas routes and require Level 3 approval for npm install three."
+  known_limitations:
+    - "Significant bundle size and GPU memory footprint; avoid for simple 2D UI effects."

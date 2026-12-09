@@ -1,0 +1,41 @@
+id: undraw
+name: unDraw
+category: visual-assets
+subcategory: svg-illustrations
+capability_class: asset-pack
+official_url: https://undraw.co
+docs_url: https://undraw.co/license
+
+verification_status: verified
+last_verified: "2026-12-09"
+
+frameworks: [agnostic]
+access_methods:
+  public_docs: true
+  api: false
+  mcp_server: false
+  cli: false
+integration_methods:
+  - manual-export-svg-png
+
+licensing:
+  type: "Custom Open-Use License (Katerina Limpitsouni)"
+  attribution_required: false
+  redistribution_allowed: false
+  verification_note: "Verified on undraw.co/license: free personal/commercial use & color modification without attribution; prohibits asset-pack redistribution, competing sites, bulk scraping, and AI/ML training."
+
+pricing_and_account:
+  free_tier: true
+  paid_features: false
+  account_required: false
+
+requirements:
+  dependencies: []
+  install_approval_required: false
+
+quality_notes:
+  accessibility: "Provide meaningful alt text or aria-hidden='true' if purely decorative."
+  security: "Never bulk-scrape assets from undraw.co; download individual illustrations manually as needed."
+  known_limitations:
+    - "Strictly prohibits automated collection, scraping, bulk downloading, or direct server embedding."
+    - "Strictly prohibits using unDraw assets to train, fine-tune, or build AI/ML models or datasets."

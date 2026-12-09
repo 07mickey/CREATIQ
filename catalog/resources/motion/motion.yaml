@@ -1,0 +1,41 @@
+id: motion
+name: Motion
+category: motion
+subcategory: ui-animation-library
+capability_class: npm-package
+official_url: https://motion.dev
+docs_url: https://motion.dev/docs
+repo_url: https://github.com/motiondivision/motion
+
+verification_status: verified
+last_verified: "2026-12-09"
+
+frameworks: [react, javascript, vue]
+access_methods:
+  public_docs: true
+  api: false
+  mcp_server: unknown
+  cli: false
+integration_methods:
+  - npm-install
+
+licensing:
+  type: "MIT (core library); separate commercial license for Motion+ add-on"
+  attribution_required: false
+  redistribution_allowed: true
+  verification_note: "Verified on github.com/motiondivision/motion and npmjs.com/package/motion (successor to framer-motion)."
+
+pricing_and_account:
+  free_tier: true
+  paid_features: true
+  account_required: false
+
+requirements:
+  dependencies: [motion]
+  install_approval_required: true
+
+quality_notes:
+  accessibility: "Supports MotionConfig reducedMotion='user'; verify reduced-motion compliance."
+  security: "Requires Level 3 approval before running npm install motion."
+  known_limitations:
+    - "Motion+ examples/templates require a paid license."

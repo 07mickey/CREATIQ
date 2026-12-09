@@ -1,0 +1,15 @@
+id: nextjs
+name: Next.js
+category: meta-framework
+detection:
+  npm_packages: [next]
+  config_files: [next.config.js, next.config.mjs, next.config.ts]
+  dependency_layouts: [node_modules, pnpm_store, yarn_pnp]
+  source_import_patterns:
+    - "from 'next/"
+    - 'from "next/'
+recommended_skills:
+  - engineering/frontend-architecture
+  - engineering/contract-preservation
+  - quality/accessibility-audit
+notes: "Check for App Router (app/) vs Pages Router (pages/) and SSR/RSC boundaries before recommending client-only libraries."

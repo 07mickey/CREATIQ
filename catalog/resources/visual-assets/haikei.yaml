@@ -1,0 +1,41 @@
+id: haikei
+name: Haikei
+category: visual-assets
+subcategory: svg-shape-generators
+capability_class: static-asset-generator
+official_url: https://haikei.app
+docs_url: https://haikei.app
+
+verification_status: verified
+last_verified: "2026-12-09"
+
+frameworks: [agnostic]
+access_methods:
+  public_docs: true
+  api: false
+  mcp_server: false
+  cli: false
+integration_methods:
+  - manual-export-svg-png
+
+licensing:
+  type: "Custom Free Commercial License (z creative labs GmbH)"
+  attribution_required: false
+  redistribution_allowed: false
+  verification_note: "Verified on haikei.app: commercial and personal use of exported assets is permitted without attribution; building a competing generator service is prohibited. Website automation/scraping is not permitted—use manual export only."
+
+pricing_and_account:
+  free_tier: true
+  paid_features: true
+  account_required: false
+
+requirements:
+  dependencies: []
+  install_approval_required: false
+
+quality_notes:
+  accessibility: "Mark decorative background SVGs with aria-hidden='true' and optimize SVG markup."
+  security: "Sanitize/inspect exported SVGs before committing."
+  known_limitations:
+    - "Web-based manual generator; no official npm package or public API."
+    - "Website automation, scraping, and bulk extraction are restricted; export assets manually."

@@ -1,0 +1,13 @@
+id: nodejs
+name: Node.js
+category: runtime
+detection:
+  runtime_commands: [node -v]
+  manifest_files: [package.json]
+  lockfiles: [package-lock.json, pnpm-lock.yaml, yarn.lock, bun.lockb]
+  dependency_layouts: [node_modules, pnpm_store, yarn_pnp]
+  source_import_patterns: []
+recommended_skills:
+  - engineering/frontend-architecture
+  - resource/resource-evaluation
+notes: "Account for npm, pnpm, Yarn (including PnP), and Bun layouts. Report 'unknown' if installation cannot be verified."
