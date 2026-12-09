@@ -161,12 +161,25 @@ export function buildInstallPlan(options: {
           ? "install"
           : "reuse";
 
+    const manuallySecurityReviewed = state.approvalRecords.some((approval) =>
+      approval.resourceId === res.id &&
+      approval.action === requestedAction &&
+      approval.version === version &&
+      approval.targetProject === absProject &&
+      approval.environment === environment &&
+      approval.status === "granted" &&
+      approval.evidenceSummary.includes("security-reviewed:manual")
+    );
     const governance = evaluateResourceGovernance(res, requestedAction, {
       version,
       targetProject: absProject,
       environment,
       approvals: govApprovals,
       compatibleWithProject: compatibleBool,
+      securityRisk: manuallySecurityReviewed ? "NONE" : "UNVERIFIED",
+      securityReason: manuallySecurityReviewed
+        ? "User recorded an explicit manual security review; no automated scanner was run."
+        : "No security assessment evidence is recorded. Review dependencies, install scripts, and known vulnerabilities before proceeding.",
     });
 
     const approvalCheck = checkScopedApproval(state.approvalRecords, {
