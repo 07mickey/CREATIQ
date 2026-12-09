@@ -57,6 +57,7 @@ export interface StructuredInstallPlan {
   rollbackStrategy: string;
   unresolvedQuestions: string[];
   readyToApplyAdapter: boolean;
+  readyToApplyAll: boolean;
 }
 
 export function classifyResourceMechanism(resource: ResourceDescriptor): ResourceInstallMechanism {
@@ -92,6 +93,7 @@ export function buildInstallPlan(options: {
   environment?: string;
   task?: TaskType;
   resourceIds?: string[];
+  resourceVersions?: Record<string, string>;
   allowConfirmedMerge?: boolean;
 }): StructuredInstallPlan {
   const absProject = path.resolve(options.targetProject);
@@ -151,6 +153,7 @@ export function buildInstallPlan(options: {
       compatibleBool = frameworks.some((fw) => detectedTechIds.has(fw));
     }
 
+    const version = options.resourceVersions?.[res.id] ?? "unversioned";
     const requestedAction: PlannedResourceEntry["requestedAction"] =
       mechanism === "reference-only"
         ? "reference"
@@ -159,7 +162,7 @@ export function buildInstallPlan(options: {
           : "reuse";
 
     const governance = evaluateResourceGovernance(res, requestedAction, {
-      version: "unversioned",
+      version,
       targetProject: absProject,
       environment,
       approvals: govApprovals,
@@ -169,7 +172,7 @@ export function buildInstallPlan(options: {
     const approvalCheck = checkScopedApproval(state.approvalRecords, {
       resourceId: res.id,
       action: requestedAction,
-      version: "unversioned",
+      version,
       targetProject: absProject,
       environment,
     });
@@ -204,7 +207,7 @@ export function buildInstallPlan(options: {
     requestedResources.push({
       resourceId: res.id,
       name: res.name,
-      version: "unversioned",
+      version,
       requestedAction,
       mechanism,
       recommended: compatibleBool === true,
@@ -213,7 +216,10 @@ export function buildInstallPlan(options: {
       requiresReview,
       requiresApproval,
       denied,
-      readyForApplication: permitted && !isUnsupportedAuto && approvalCheck.valid,
+      readyForApplication:
+        permitted &&
+        !isUnsupportedAuto &&
+        (governance.gates.userApproval === "NOT_REQUIRED" || approvalCheck.valid),
       governance,
       explanation:
         mechanism === "package-manager-installation"
@@ -262,5 +268,9 @@ export function buildInstallPlan(options: {
       "Pre-change verified backups stored in .creatiq/backups/<backupId>/; newly created files removed and modified files restored atomically if hash matches.",
     unresolvedQuestions,
     readyToApplyAdapter: !hasBlockingConflict && !hasUnconfirmedMerge,
+    readyToApplyAll:
+      !hasBlockingConflict &&
+      !hasUnconfirmedMerge &&
+      requestedResources.every((resource) => resource.readyForApplication),
   };
 }
