@@ -9,7 +9,7 @@ import { safeWriteFile, sha256, upsertManagedBlock } from "./file-operations.js"
 import { acquireProjectLock, releaseProjectLock, type ProjectLockRecord } from "./lock.js";
 import { buildInstallPlan, type StructuredInstallPlan } from "./planner.js";
 import {
-  executeRollback,
+  executeRollbackSafely,
   recoverInterruptedOperation,
   type RecoveryResult,
   type RollbackResult,
@@ -38,7 +38,7 @@ export * from "./verification.js";
 export interface ApplyResult {
   operationId: string;
   planId: string;
-  status: "succeeded" | "rolled_back" | "blocked";
+  status: "succeeded" | "rolled_back" | "recovery_required" | "blocked";
   changedFiles: InstallationOperationRecord["changedFiles"];
   backupId: string | null;
   verificationPassed: boolean;
@@ -52,6 +52,7 @@ export function planInstallation(options: {
   environment?: string;
   task?: TaskType;
   resourceIds?: string[];
+  resourceVersions?: Record<string, string>;
   allowConfirmedMerge?: boolean;
 }): StructuredInstallPlan {
   return buildInstallPlan(options);
@@ -64,6 +65,7 @@ export function applyInstallationPlan(options: {
   environment?: string;
   task?: TaskType;
   resourceIds?: string[];
+  resourceVersions?: Record<string, string>;
   confirmMerge?: boolean;
   simulateMidFlightError?: boolean;
   onBeforeFileWrite?: (index: number, relativePath: string) => void;
@@ -101,6 +103,7 @@ export function applyInstallationPlan(options: {
     environment: options.environment,
     task: options.task,
     resourceIds: options.resourceIds,
+    resourceVersions: options.resourceVersions,
     allowConfirmedMerge: options.confirmMerge,
   });
 
@@ -282,7 +285,7 @@ export function applyInstallationPlan(options: {
       state.installationOperations.push(opRecord);
       saveInstallationStateAtomic(realRoot, state);
 
-      const rb = executeRollback(realRoot, operationId);
+      const rb = executeRollbackSafely(realRoot, operationId);
       const latest = loadInstallationState(realRoot).state;
       const j = latest.transactionJournal.find((x) => x.operationId === operationId);
       if (j) {
@@ -294,11 +297,15 @@ export function applyInstallationPlan(options: {
       return {
         operationId,
         planId: plan.planId,
-        status: "rolled_back",
+        status: rb.status === "rolled_back" ? "rolled_back" : "recovery_required",
         changedFiles,
         backupId: backup.backupId,
         verificationPassed: false,
-        errors: [err instanceof Error ? err.message : String(err)],
+        errors: [
+          err instanceof Error ? err.message : String(err),
+          ...rb.conflicts,
+          ...rb.errors,
+        ],
       };
     }
 
@@ -318,9 +325,30 @@ export function applyInstallationPlan(options: {
       rollbackStatus: "not_needed",
     };
 
-    journalEntry.state = verification.passed ? "COMMITTED" : "RECOVERY_REQUIRED";
+    journalEntry.state = verification.passed ? "COMMITTED" : "ROLLING_BACK";
     journalEntry.updatedAt = completedAt;
     state.installationOperations.push(opRecord);
+
+    if (!verification.passed) {
+      saveInstallationStateAtomic(realRoot, state);
+      const rb = executeRollbackSafely(realRoot, operationId);
+      const latest = loadInstallationState(realRoot).state;
+      const journal = latest.transactionJournal.find((entry) => entry.operationId === operationId);
+      if (journal) {
+        journal.state = rb.status === "rolled_back" ? "ROLLED_BACK" : "RECOVERY_REQUIRED";
+        journal.updatedAt = new Date().toISOString();
+      }
+      saveInstallationStateAtomic(realRoot, latest);
+      return {
+        operationId,
+        planId: plan.planId,
+        status: rb.status === "rolled_back" ? "rolled_back" : "recovery_required",
+        changedFiles,
+        backupId: backup.backupId,
+        verificationPassed: false,
+        errors: [...verification.failures, ...rb.conflicts, ...rb.errors],
+      };
+    }
 
     const adapterResId = `creatiq-adapter-${options.adapterTarget}`;
     const existingIdx = state.installedResources.findIndex((r) => r.id === adapterResId);
@@ -365,6 +393,11 @@ export function applyInstallationPlan(options: {
       state.installedResources.push(installedRecord);
     }
 
+    state.installedSkills = state.installedSkills.filter((skill) => skill.adapterId !== adapterResId);
+    for (const id of plan.selectedSkillIds) {
+      state.installedSkills.push({ id, adapterId: adapterResId, installedAt: completedAt });
+    }
+
     state.auditHistory.push({
       timestamp: completedAt,
       eventType: "install_operation",
@@ -379,7 +412,7 @@ export function applyInstallationPlan(options: {
     return {
       operationId,
       planId: plan.planId,
-      status: verification.passed ? "succeeded" : "rolled_back",
+      status: "succeeded",
       changedFiles,
       backupId: backup.backupId,
       verificationPassed: verification.passed,
@@ -398,7 +431,13 @@ export function getInstallationStatus(projectRoot: string): {
 }
 
 export function rollbackInstallation(projectRoot: string, operationId: string): RollbackResult {
-  return executeRollback(projectRoot, operationId);
+  const realRoot = fs.realpathSync(path.resolve(projectRoot));
+  const lock = acquireProjectLock(realRoot, `rollback_${crypto.randomUUID().slice(0, 12)}`);
+  try {
+    return executeRollbackSafely(realRoot, operationId);
+  } finally {
+    releaseProjectLock(realRoot, lock);
+  }
 }
 
 export function recoverInstallation(
@@ -422,6 +461,8 @@ export function recordExplicitApproval(options: {
   const absProject = fs.realpathSync(path.resolve(options.projectRoot));
   const version = options.version ?? "unversioned";
   const environment = options.environment ?? "local-dev";
+  const lock = acquireProjectLock(absProject, `approval_${crypto.randomUUID().slice(0, 12)}`);
+  try {
   const { state } = loadInstallationState(absProject);
 
   if (options.decision === "granted") {
@@ -462,10 +503,15 @@ export function recordExplicitApproval(options: {
   });
   saveInstallationStateAtomic(absProject, state);
   return record;
+  } finally {
+    releaseProjectLock(absProject, lock);
+  }
 }
 
 export function revokeApprovalInProject(projectRoot: string, approvalId: string) {
-  const absProject = path.resolve(projectRoot);
+  const absProject = fs.realpathSync(path.resolve(projectRoot));
+  const lock = acquireProjectLock(absProject, `approval_revoke_${crypto.randomUUID().slice(0, 12)}`);
+  try {
   const { state } = loadInstallationState(absProject);
   const { updated, revokedRecord } = revokeScopedApproval(state.approvalRecords, approvalId);
   state.approvalRecords = updated;
@@ -479,4 +525,7 @@ export function revokeApprovalInProject(projectRoot: string, approvalId: string)
   });
   saveInstallationStateAtomic(absProject, state);
   return revokedRecord;
+  } finally {
+    releaseProjectLock(absProject, lock);
+  }
 }

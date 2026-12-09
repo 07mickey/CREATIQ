@@ -124,7 +124,7 @@ describe("Phase 2C Preflight — Policy, Governance & CLI Read-Only Gate", () =>
 
     // 5. Permission to reuse does not imply permission to redistribute
     assert.equal(
-      evaluateResourceGovernance(haikei, "reuse", { compatibleWithProject: true }).finalVerdict,
+      evaluateResourceGovernance(haikei, "reuse", { compatibleWithProject: true, securityRisk: "NONE" }).finalVerdict,
       "ALLOWED"
     );
     assert.equal(
@@ -153,6 +153,7 @@ describe("Phase 2C Preflight — Policy, Governance & CLI Read-Only Gate", () =>
         targetProject: "/tmp/proj",
         approvals: [mkApproval("threejs", "install", "approved", "0.170.0")],
         compatibleWithProject: true,
+        securityRisk: "NONE",
       }).finalVerdict,
       "APPROVAL_REQUIRED"
     );

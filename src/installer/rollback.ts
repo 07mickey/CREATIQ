@@ -1,7 +1,12 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { resolveSafeTargetPath, safeWriteFile, sha256 } from "./file-operations.js";
-import { releaseStaleLockDuringRecovery } from "./lock.js";
+import {
+  acquireProjectLock,
+  releaseProjectLock,
+  releaseStaleLockDuringRecovery,
+} from "./lock.js";
 import {
   loadInstallationState,
   saveInstallationStateAtomic,
@@ -84,7 +89,8 @@ export function executeRollback(
       continue;
     }
 
-    if (fs.existsSync(targetPath)) {
+    const targetExists = fs.existsSync(targetPath);
+    if (targetExists) {
       const currentHash = sha256(fs.readFileSync(targetPath, "utf8"));
       if (currentHash !== changed.postHash) {
         conflicts.push(
@@ -127,7 +133,8 @@ export function executeRollback(
       continue;
     }
 
-    safeWriteFile(realRoot, changed.path, backupContent, changed.postHash);
+    // A missing target is expected when uninstall deleted the managed file.
+    safeWriteFile(realRoot, changed.path, backupContent, targetExists ? changed.postHash : null);
     if (bkpEntry.originalMode !== null) {
       try {
         fs.chmodSync(targetPath, bkpEntry.originalMode);
@@ -219,6 +226,8 @@ export function recoverInterruptedOperation(
   }
 
   const lockCleared = releaseStaleLockDuringRecovery(realRoot);
+  const recoveryLock = acquireProjectLock(realRoot, `recovery_${crypto.randomUUID().slice(0, 12)}`);
+  try {
   const backup = state.backups.find(
     (b) => b.operationId === journal.operationId || b.backupId === journal.backupId
   );
@@ -368,4 +377,22 @@ export function recoverInterruptedOperation(
     errors: [],
     lockCleared,
   };
+  } finally {
+    releaseProjectLock(realRoot, recoveryLock);
+  }
+}
+
+export function executeRollbackSafely(projectRoot: string, operationId: string): RollbackResult {
+  try {
+    return executeRollback(projectRoot, operationId);
+  } catch (err) {
+    return {
+      operationId,
+      status: "rollback_failed",
+      restoredFiles: [],
+      removedFiles: [],
+      conflicts: [],
+      errors: [err instanceof Error ? err.message : String(err)],
+    };
+  }
 }

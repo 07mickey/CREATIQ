@@ -126,6 +126,12 @@ export interface BackupRecord {
   }>;
 }
 
+export interface InstalledSkillRecord {
+  id: string;
+  adapterId: string;
+  installedAt: string;
+}
+
 export interface CreatiqPersistentState {
   schemaVersion: string;
   frameworkVersion: string;
@@ -137,6 +143,7 @@ export interface CreatiqPersistentState {
   transactionJournal: TransactionJournalEntry[];
   auditHistory: AuditHistoryEntry[];
   backups: BackupRecord[];
+  installedSkills: InstalledSkillRecord[];
 }
 
 export function getStateFilePath(projectRoot: string): string {
@@ -158,6 +165,7 @@ export function createEmptyState(
     transactionJournal: [],
     auditHistory: [],
     backups: [],
+    installedSkills: [],
   };
 }
 
@@ -210,6 +218,16 @@ export function loadInstallationState(projectRoot: string): {
         `Invalid installation state at ${statePath}: "${arrayField}" must be an array.`
       );
     }
+  }
+
+  if (obj.installedSkills === undefined) {
+    // Additive migration for state files created before installed-skill tracking.
+    obj.installedSkills = [];
+  }
+  if (!Array.isArray(obj.installedSkills)) {
+    throw new Error(
+      `Invalid installation state at ${statePath}: "installedSkills" must be an array.`
+    );
   }
 
   return { exists: true, state: obj as unknown as CreatiqPersistentState };

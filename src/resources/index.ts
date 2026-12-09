@@ -263,8 +263,15 @@ export function evaluateResourceGovernance(
         : "UNKNOWN";
 
   // 3. Technical / Security Approval Gate (strictly security & safety, NOT framework compatibility)
-  let technicalSecurity: "ALLOWED" | "REQUIRES_REVIEW" | "DENIED" = "ALLOWED";
-  if (context.securityRisk === "FAILED") {
+  let technicalSecurity: "ALLOWED" | "REQUIRES_REVIEW" | "DENIED" =
+    action === "browse" || action === "reference" ? "ALLOWED" : "REQUIRES_REVIEW";
+  if (context.securityRisk === undefined && action !== "browse" && action !== "reference") {
+    reasons.push("No technical security assessment evidence was supplied for this action.");
+    evidenceOrMissingInfo.push("securityRisk=UNVERIFIED (no assessment supplied)");
+  }
+  if (context.securityRisk === "NONE") {
+    technicalSecurity = "ALLOWED";
+  } else if (context.securityRisk === "FAILED") {
     technicalSecurity = "DENIED";
     reasons.push(
       context.securityReason ?? "Technical/security inspection failed (unsafe scripts or vulnerability)."
