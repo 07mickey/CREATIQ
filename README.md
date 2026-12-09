@@ -244,10 +244,12 @@ CREATIQ/
 
 ## Contributing
 
-Contributions are welcome once you have run `npm test` and `npm run validate` locally. Especially valuable areas:
+Contributions are welcome — see [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, resource verification rules, and security expectations once you have run `npm test` and `npm run validate` locally. Especially valuable areas:
 - Verifying licenses, terms, and integration capabilities for `unverified` entries in `catalog/resources/`.
 - Adding technology descriptors in `catalog/technologies/` or concrete before/after design examples in `core/skills/`.
 - Improving test coverage for edge cases, monorepos, or cross-platform behavior.
+
+See [CHANGELOG.md](./CHANGELOG.md) for release history (`v0.1.0-rc.0`).
 
 ---
 

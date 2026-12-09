@@ -299,4 +299,35 @@ describe("Remediation — Approvals Grant, Safe Uninstall & Hardened Detection",
     assert.equal(runCli(["resources", "check", "haikei", "--action", "reuse"]).status, 0);
     assert.equal(fs.existsSync(path.join(proj, ".creatiq")), false);
   });
+
+  it("preserves installedPaths and contentHashes across idempotent reinstall so uninstall removes all managed files", () => {
+    const proj = makeTempDir((dir) => {
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "reinstall-uninstall" }));
+    });
+
+    const first = applyInstallationPlan({
+      targetProject: proj,
+      frameworkRoot: REPO_ROOT,
+      adapterTarget: "antigravity",
+    });
+    assert.equal(first.status, "succeeded");
+    const firstCount = first.changedFiles.length;
+    assert.equal(firstCount > 0, true);
+
+    const second = applyInstallationPlan({
+      targetProject: proj,
+      frameworkRoot: REPO_ROOT,
+      adapterTarget: "antigravity",
+    });
+    assert.equal(second.status, "succeeded");
+    assert.equal(second.changedFiles.length, 0);
+
+    const unPlan = planUninstall(proj);
+    assert.equal(unPlan.items.length, firstCount);
+    assert.equal(unPlan.readyToApply, true);
+
+    const unRes = applyUninstall(proj, { confirm: true });
+    assert.equal(unRes.status, "succeeded");
+    assert.equal(unRes.removedFiles.length, firstCount);
+  });
 });

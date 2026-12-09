@@ -324,14 +324,34 @@ export function applyInstallationPlan(options: {
 
     const adapterResId = `creatiq-adapter-${options.adapterTarget}`;
     const existingIdx = state.installedResources.findIndex((r) => r.id === adapterResId);
+    const existingRecord = existingIdx >= 0 ? state.installedResources[existingIdx] : undefined;
+    const mergedPaths = Array.from(
+      new Set([
+        ...(existingRecord?.installedPaths ?? []),
+        ...actionable.map((a) => a.emission.relativePath),
+      ])
+    );
+    const markerMap = new Map<string, string>();
+    for (const m of existingRecord?.managedMarkers ?? []) {
+      markerMap.set(m.path, m.blockId);
+    }
+    for (const m of managedMarkers) {
+      markerMap.set(m.path, m.blockId);
+    }
+    const mergedMarkers = Array.from(markerMap.entries()).map(([p, blockId]) => ({ path: p, blockId }));
+    const mergedHashes = {
+      ...(existingRecord?.contentHashes ?? {}),
+      ...contentHashes,
+    };
+
     const installedRecord = {
       id: adapterResId,
       version: "0.1.0",
       installedAt: completedAt,
       source: "creatiq-core",
-      installedPaths: actionable.map((a) => a.emission.relativePath),
-      managedMarkers,
-      contentHashes,
+      installedPaths: mergedPaths,
+      managedMarkers: mergedMarkers,
+      contentHashes: mergedHashes,
       licenseMetadata: {
         type: "Apache-2.0",
         attributionRequired: false,

@@ -1,14 +1,29 @@
 {
   "name": "creatiq",
-  "version": "0.1.0",
+  "version": "0.1.0-rc.0",
   "description": "An open-source, agent-independent AI Design and Creation Intelligence Framework.",
   "type": "module",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/07mickey/CREATIQ.git"
+  },
   "bin": {
     "creatiq": "./dist/src/cli/index.js"
   },
+  "files": [
+    "dist/src/",
+    "core/",
+    "workflows/",
+    "catalog/",
+    "adapters/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "build": "tsc",
+    "prepack": "npm run build",
     "validate": "node dist/src/cli/index.js validate",
     "inspect": "node dist/src/cli/index.js inspect",
     "test": "npm run build && node --test dist/tests/**/*.test.js"
