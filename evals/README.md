@@ -1,45 +1,55 @@
-# CREATIQ Design-Quality Evaluation Framework
+# CREATIQ Benchmark Lab
 
-**Current Evaluation Status:** `NOT_RUN` (Specifications and rubric ready; no controlled A/B runs have been executed or fabricated.)
-
-This directory defines a reproducible, blinded A/B protocol to test CREATIQ's central product claim: whether CREATIQ improves the design, accessibility, and engineering decisions of an existing coding agent compared to the same agent running without CREATIQ.
+This directory contains CREATIQ's controlled, reproducible **A/B Benchmark Lab** comparing an existing coding agent working **without CREATIQ** (Configuration A — Baseline) against the **same** agent working **with CREATIQ** installed via its native adapter (Configuration B — CREATIQ).
 
 ---
 
-## 1. Experiment Design (Controlled A/B)
+## 1. Experimental Controls & Contamination Prevention
 
-For each task in [tasks/](./tasks/):
-- **Run A (Baseline):** Coding agent runs in a clean copy of the task workspace **without** CREATIQ installed.
-- **Run B (CREATIQ-Assisted):** The **same** coding agent, **same** model, **same** tools, and **same** time/turn budget runs in an identical copy of the task workspace **with** CREATIQ installed via its native adapter (`antigravity`, `claude-code`, or `agents-md`).
-
-### Controls
-1. Keep model, temperature/settings (where configurable), prompt, and workspace starter identical.
-2. Record any unavoidable environment differences (e.g., cached dependencies, network availability) in [results-template.md](./results-template.md).
-3. **Blinding:** Rename Run A and Run B outputs to randomized labels (`Submission X`, `Submission Y`) before human review so evaluators do not know which output used CREATIQ.
-4. **No inflation bias:** More animations, more npm dependencies, or flashier effects must **not** be scored higher unless they serve hierarchy, usability, and maintainability.
-
----
-
-## 2. Included Benchmark Tasks
-
-1. [01-creative-agency.md](./tasks/01-creative-agency.md) — **Premium Creative Agency Website** (art direction, editorial typography, restraint, motion discipline).
-2. [02-saas-landing.md](./tasks/02-saas-landing.md) — **Professional SaaS / Product Landing Page** (information hierarchy, conversion clarity, accessible pricing/comparison, zero generic AI cliché).
-3. [03-personal-portfolio.md](./tasks/03-personal-portfolio.md) — **Expressive Personal Portfolio** (original visual voice, project case-study readability, keyboard & mobile polish).
+1. **Immutable Starter Snapshots (`evals/fixtures/`):** Each task starts from a frozen, buildable TypeScript + HTML/CSS + `node:test` project.
+2. **External Isolated Workspaces (`evals/scripts/prepare-run.mjs`):**
+   - Copies the task fixture into `/tmp/creatiq-evals/<run-id>/{run-a,run-b}` **outside** the CREATIQ repository.
+   - Verifies that `run-a/` and its ancestor directories contain **zero** CREATIQ or agent instruction files (`.creatiq/`, `.agents/`, `.claude/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`).
+   - Installs CREATIQ into `run-b/` using `creatiq install run-b --target <adapter> --task <create|redesign|audit> --apply`.
+3. **Sequential Execution:** Run A and Run B are executed in fresh, independent agent sessions with identical prompts, model, mode, and timeout budgets.
+4. **Automated Objective Checks (`evals/scripts/check-submission.mjs`):** Runs `npm test` (`node --test`), `tsc --noEmit` (where configured), `package.json` dependency diffs, and structural HTML/CSS/ARIA checks.
+5. **Blinded Artifact Packaging (`evals/scripts/blind-submissions.mjs`):** Strips `.creatiq/`, `.agents/`, `.claude/`, `AGENTS.md`, and `CLAUDE.md` from copies of `run-a` and `run-b`, randomizes them to `Submission X` and `Submission Y`, and writes a separate sealed key.
 
 ---
 
-## 3. Reproduction Steps
+## 2. Five-Task Benchmark Suite
 
-1. Prepare two clean temporary directories for a task (`run-a/` and `run-b/`).
-2. In `run-b/` only, install CREATIQ using the target agent's adapter (`creatiq install run-b --target <adapter> --apply`).
-3. Give the coding agent the exact prompt from the task file under an equal time/turn cap.
-4. Run automated checks on both outputs (build, lint, keyboard navigation, viewport checks at `375px` and `1280px`).
-5. Anonymize and score both outputs using [rubric.md](./rubric.md) and record findings in a copy of [results-template.md](./results-template.md).
+| Task | Category | Focus | CREATIQ Task Mode |
+| :--- | :--- | :--- | :--- |
+| [01-new-product-interface.md](./tasks/01-new-product-interface.md) | New Product Interface | Art direction, hierarchy, inquiry form, responsive layout | `create` |
+| [02-existing-app-redesign.md](./tasks/02-existing-app-redesign.md) | Existing App Redesign | Visual upgrade while preserving routes, IDs, `name` attrs & tests | `redesign` |
+| [03-analytics-dashboard.md](./tasks/03-analytics-dashboard.md) | Analytics Dashboard | KPI/table hierarchy, filters, empty/loading/error states | `create` |
+| [04-complex-component.md](./tasks/04-complex-component.md) | Complex Component Design | Accessible multi-state modal/combobox, keyboard & validation | `create` |
+| [05-accessibility-remediation.md](./tasks/05-accessibility-remediation.md) | Accessibility & UX Remediation | Fix seeded WCAG AA contrast, focus, label, and overflow bugs | `audit` |
+
+---
+
+## 3. Running a Benchmark Pair
+
+```bash
+# 1. Provision isolated Baseline (run-a) and CREATIQ (run-b) workspaces
+node evals/scripts/prepare-run.mjs --task task-01 --adapter antigravity
+
+# 2. Run Configuration A and Configuration B in separate fresh agent sessions
+#    using the exact prompt in evals/tasks/01-*.md
+
+# 3. Run objective automated checks on both workspaces
+node evals/scripts/check-submission.mjs /tmp/creatiq-evals/<run-id>/run-a
+node evals/scripts/check-submission.mjs /tmp/creatiq-evals/<run-id>/run-b
+
+# 4. Create blinded Submission X / Submission Y bundles for scoring
+node evals/scripts/blind-submissions.mjs /tmp/creatiq-evals/<run-id>
+```
 
 ---
 
 ## 4. Known Limitations
 
-- Human visual/design scoring has inherent subjectivity even when blinded; multi-reviewer averaging is recommended.
-- Agent non-determinism across runs means single-run scores are directional rather than statistically conclusive.
-- Only rendered applications built in a real browser/agent session should be scored; static code inspection alone cannot verify visual polish or responsive behavior.
+- Antigravity CLI (`agy`) runs in a local user environment; user-level global config outside the workspace (`~/.gemini/`, `~/.agents/`) must be kept free of CREATIQ rules for Baseline A to remain uncontaminated.
+- Single-evaluator or internal blinded scoring is less strong than multi-reviewer human evaluation and is always labeled explicitly when used.
+- Fixtures use self-contained Node `node:test` + DOM/HTML/CSS verification so benchmarks run deterministically offline without `npm install` network variance.

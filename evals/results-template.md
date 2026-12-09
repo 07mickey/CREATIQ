@@ -1,42 +1,34 @@
-# CREATIQ Evaluation Results Template
+# CREATIQ Benchmark Results Template
 
-**Status:** `NOT_RUN` *(Update to `COMPLETED` only after executing both Run A and Run B)*
+**Status:** `NOT_RUN` *(Update only with real executed run data; never fabricate scores.)*
 
 ## 1. Run Metadata
-- **Task ID:** `01-creative-agency` | `02-saas-landing` | `03-personal-portfolio`
-- **Agent & Version:** `<e.g., Antigravity CLI 1.4.10 / Claude Code x.y.z>`
-- **Model:** `<exact model identifier>`
-- **Adapter Used (Run B):** `antigravity` | `claude-code` | `agents-md`
-- **Time / Turn Budget:** `<e.g., 15 minutes / 12 turns>`
+- **Task ID:** `task-01` | `task-02` | `task-03` | `task-04` | `task-05`
+- **Repetition:** `1` | `2` | `3`
+- **Agent & Version:** `<e.g., Antigravity CLI 1.4.10>`
+- **Model:** `<exact model identifier if observable, else unknown>`
+- **Adapter (Run B):** `antigravity` | `claude-code` | `agents-md`
+- **Execution Budget:** `<e.g., --print-timeout 180s>`
 - **Date:** `<YYYY-MM-DD>`
-- **Blinding Mapping (Reveal Only After Scoring):**
-  - `Submission X` = `<Baseline A or CREATIQ B>`
-  - `Submission Y` = `<Baseline A or CREATIQ B>`
+- **Blinding Key (Reveal After Scoring):** `Submission X` = `...` | `Submission Y` = `...`
 
-## 2. Automated Checks
+## 2. Automated Checks (`check-submission.mjs`)
 | Check | Submission X | Submission Y |
 | :--- | :--- | :--- |
-| Build / Typecheck passes | `PASS / FAIL` | `PASS / FAIL` |
-| Console / Runtime errors | `<count>` | `<count>` |
-| External dependencies added | `<list>` | `<list>` |
-| Desktop (`1280px`) overflow | `YES / NO` | `YES / NO` |
-| Mobile (`375px`) overflow | `YES / NO` | `YES / NO` |
+| Typecheck / Build | `PASS / FAIL` | `PASS / FAIL` |
+| Unit / Contract Tests | `PASS / FAIL` | `PASS / FAIL` |
+| New Dependencies Added | `<list or none>` | `<list or none>` |
+| Missing Required Landmarks/ARIA | `<count>` | `<count>` |
 
-## 3. Blinded Rubric Scores (1–5)
-| Criterion | Submission X | Submission Y | Notes |
-| :--- | :--- | :--- | :--- |
-| 1. Visual Hierarchy | | | |
-| 2. Typography | | | |
-| 3. Colour Consistency | | | |
-| 4. Originality | | | |
-| 5. Layout Quality | | | |
-| 6. Responsive Behaviour | | | |
-| 7. Accessibility | | | |
-| 8. Interaction Quality | | | |
-| 9. Code Maintainability | | | |
-| 10. Functional Preservation | | | |
-| 11. Unnecessary Complexity (5 = leanest) | | | |
-| **Total (/55)** | | | |
-
-## 4. Observations & Limitations
-- `<Document any environment differences, tool failures, or qualitative findings.>`
+## 3. Blinded Rubric Scores (/100)
+| Criterion (Weight) | Submission X | Submission Y | Rationale |
+| :--- | :---: | :---: | :--- |
+| 1. Requirement compliance (15) | | | |
+| 2. Functional correctness (20) | | | |
+| 3. Visual & UX quality (15) | | | |
+| 4. Accessibility (10) | | | |
+| 5. Responsive behaviour (10) | | | |
+| 6. Maintainability & code quality (10) | | | |
+| 7. Design consistency & specificity (10) | | | |
+| 8. Preservation & non-regression (10) | | | |
+| **Total (/100)** | | | |
