@@ -269,7 +269,9 @@ export function evaluateResourceGovernance(
     reasons.push("No technical security assessment evidence was supplied for this action.");
     evidenceOrMissingInfo.push("securityRisk=UNVERIFIED (no assessment supplied)");
   }
-  if (context.securityRisk === "FAILED") {
+  if (context.securityRisk === "NONE") {
+    technicalSecurity = "ALLOWED";
+  } else if (context.securityRisk === "FAILED") {
     technicalSecurity = "DENIED";
     reasons.push(
       context.securityReason ?? "Technical/security inspection failed (unsafe scripts or vulnerability)."
