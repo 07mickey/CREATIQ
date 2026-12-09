@@ -127,7 +127,7 @@ Statuses follow [adapters/compatibility-matrix.md](./adapters/compatibility-matr
 
 ## Installation & Quick Start
 
-CREATIQ is currently used from a local clone (it is not published to npm yet). Its canonical knowledge in `core/` and `workflows/` can also be read directly with zero runtime dependencies.
+CREATIQ is currently used from a local clone (it is not published to npm yet). Its canonical knowledge in `core/` and `workflows/` can also be read directly with zero runtime dependencies. For a step-by-step beginner walkthrough using the disposable [examples/starter-app/](./examples/starter-app/) fixture, see [docs/getting-started.md](./docs/getting-started.md).
 
 ### Prerequisites
 - **Node.js** `>= 20.0.0` (verified on `v24.21.0`)
@@ -222,6 +222,15 @@ CREATIQ/
 - **Containment & Symlink Safety:** Rejects path traversal, absolute paths, null bytes, unexpected file extensions, files over `1 MiB`, and symlinks anywhere in managed path chains (`O_NOFOLLOW` / `O_EXCL` on file operations).
 - **Atomic State & Crash Recovery:** `.creatiq/installation-state.json` is written atomically, refuses to overwrite corrupted or unsupported-version state, and uses `.creatiq/install.lock` + a durable transaction journal (`PREPARED` → `APPLYING` → `COMMITTED`) to recover from mid-flight termination without overwriting developer edits.
 - **Platform Limitations:** Pure Node.js cannot call Linux `openat2(RESOLVE_NO_SYMLINKS)`, leaving a narrow OS-level race window on parent-directory renames; `O_EXCL` lock semantics may vary on network filesystems (NFS/SMB); Windows is untested.
+
+---
+
+## Product Boundaries & FAQ
+
+- **Is CREATIQ an AI model or LLM wrapper?** No. Your existing coding agent supplies the model and execution runtime; CREATIQ provides design intelligence, governance, and native adapters.
+- **Is CREATIQ fully automatic?** No. Previewing plans, reviewing licenses, and granting Level 3 approvals (`--confirm`) are intentional human-control boundaries.
+- **Does CREATIQ include a 3D rendering engine?** No. When a project genuinely needs 3D, CREATIQ points to external libraries such as `threejs` through its normal compatibility and governance gates.
+- **Does CREATIQ guarantee perfect visual output?** No. It guides agent decisions and catches common anti-patterns; reproducible A/B benchmarks are defined in [evals/](./evals/) (currently `NOT_RUN`).
 
 ---
 

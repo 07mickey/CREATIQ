@@ -335,6 +335,63 @@ export function validateFrameworkRoot(rootDir: string): ValidationResult {
       }
     }
 
+    // Provenance & status consistency checks
+    for (const urlField of ["official_url", "docs_url"] as const) {
+      const val = parsed[urlField];
+      if (isNonEmptyString(val) && !/^https?:\/\/.+/.test(val)) {
+        issues.push({
+          file: rel(file),
+          code: "INVALID_DESCRIPTOR",
+          message: `Field "${urlField}" must be an http(s) URL (got "${val}").`,
+        });
+      }
+    }
+
+    if (parsed.verification_status === "verified") {
+      if (!isNonEmptyString(parsed.last_verified) || !/^\d{4}-\d{2}-\d{2}$/.test(parsed.last_verified)) {
+        issues.push({
+          file: rel(file),
+          code: "INVALID_DESCRIPTOR",
+          message: 'Verified resource must include "last_verified" in YYYY-MM-DD format.',
+        });
+      }
+      if (isRecord(parsed.licensing)) {
+        if (!isNonEmptyString(parsed.licensing.type) || parsed.licensing.type === "unknown") {
+          issues.push({
+            file: rel(file),
+            code: "INVALID_DESCRIPTOR",
+            message: 'Verified resource cannot have an empty or "unknown" licensing.type.',
+          });
+        }
+        if (!isNonEmptyString(parsed.licensing.verification_note)) {
+          issues.push({
+            file: rel(file),
+            code: "INVALID_DESCRIPTOR",
+            message: "Verified resource must include a non-empty licensing.verification_note.",
+          });
+        }
+      }
+    } else if (parsed.verification_status === "unverified") {
+      if (isRecord(parsed.licensing) && !isNonEmptyString(parsed.licensing.verification_note)) {
+        issues.push({
+          file: rel(file),
+          code: "INVALID_DESCRIPTOR",
+          message: "Unverified resource must include licensing.verification_note explaining what evidence is missing.",
+        });
+      }
+      if (
+        (parsed.capability_class === "npm-package" || parsed.capability_class === "cli-registry") &&
+        isRecord(parsed.requirements) &&
+        parsed.requirements.install_approval_required === false
+      ) {
+        issues.push({
+          file: rel(file),
+          code: "INVALID_DESCRIPTOR",
+          message: "Unverified package/CLI resource cannot set requirements.install_approval_required to false.",
+        });
+      }
+    }
+
     if (isNonEmptyString(parsed.id)) {
       const existing = resourceIds.get(parsed.id);
       if (existing) {
