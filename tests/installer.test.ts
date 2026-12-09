@@ -366,4 +366,32 @@ describe("Phase 2C — Scoped Approvals, File Safety, State & Rollback", () => {
     assert.equal(mismatch.requestedResources[0].governance.gates.userApproval, "APPROVAL_REQUIRED");
   });
 
+
+  it("reports recovery_required when verification fails and user changes prevent full rollback", () => {
+    const proj = makeTempProject((dir) => {
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "verify-rollback" }));
+    });
+    let firstPath: string | null = null;
+    const result = applyInstallationPlan({
+      frameworkRoot: REPO_ROOT,
+      targetProject: proj,
+      adapterTarget: "antigravity",
+      onBeforeFileWrite: (index, relativePath) => {
+        if (index === 0) firstPath = relativePath;
+        if (index === 1 && firstPath) {
+          fs.appendFileSync(path.join(proj, firstPath), "\n# concurrent user edit\n");
+        }
+      },
+    });
+    assert.equal(result.status, "recovery_required");
+    assert.equal(result.verificationPassed, false);
+    assert.ok(result.errors.some((error) => error.includes("Refused to overwrite")));
+    const state = loadInstallationState(proj).state;
+    assert.equal(
+      state.transactionJournal.find((entry) => entry.operationId === result.operationId)?.state,
+      "RECOVERY_REQUIRED"
+    );
+    assert.ok(fs.readFileSync(path.join(proj, firstPath!), "utf8").includes("concurrent user edit"));
+  });
+
 });
