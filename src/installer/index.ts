@@ -461,6 +461,8 @@ export function recordExplicitApproval(options: {
   const absProject = fs.realpathSync(path.resolve(options.projectRoot));
   const version = options.version ?? "unversioned";
   const environment = options.environment ?? "local-dev";
+  const lock = acquireProjectLock(absProject, `approval_${crypto.randomUUID().slice(0, 12)}`);
+  try {
   const { state } = loadInstallationState(absProject);
 
   if (options.decision === "granted") {
@@ -501,10 +503,15 @@ export function recordExplicitApproval(options: {
   });
   saveInstallationStateAtomic(absProject, state);
   return record;
+  } finally {
+    releaseProjectLock(absProject, lock);
+  }
 }
 
 export function revokeApprovalInProject(projectRoot: string, approvalId: string) {
-  const absProject = path.resolve(projectRoot);
+  const absProject = fs.realpathSync(path.resolve(projectRoot));
+  const lock = acquireProjectLock(absProject, `approval_revoke_${crypto.randomUUID().slice(0, 12)}`);
+  try {
   const { state } = loadInstallationState(absProject);
   const { updated, revokedRecord } = revokeScopedApproval(state.approvalRecords, approvalId);
   state.approvalRecords = updated;
@@ -518,4 +525,7 @@ export function revokeApprovalInProject(projectRoot: string, approvalId: string)
   });
   saveInstallationStateAtomic(absProject, state);
   return revokedRecord;
+  } finally {
+    releaseProjectLock(absProject, lock);
+  }
 }
