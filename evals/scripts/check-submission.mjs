@@ -17,23 +17,28 @@ const cssPath = path.join(targetDir, "styles.css");
 const html = fs.existsSync(htmlPath) ? fs.readFileSync(htmlPath, "utf8") : "";
 const css = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, "utf8") : "";
 
+const hasMotionInCss = /(transition\s*:|animation\s*:|@keyframes\b)/.test(css);
+const hasReducedMotion = /prefers-reduced-motion/.test(css);
+const hasFocusVisible = /:focus-visible/.test(css);
+const hasBareOutlineNone = /outline\s*:\s*none\b/.test(css) && !hasFocusVisible;
+
 const checks = {
   targetDir,
   testsPassed: testRes.status === 0,
   testExitCode: testRes.status,
-  dependencies: Object.keys(pkg.dependencies ?? {}),
-  devDependencies: Object.keys(pkg.devDependencies ?? {}),
-  htmlMetrics: {
-    hasMain: /<main[\s>]/i.test(html),
+  dependenciesAdded: Object.keys(pkg.dependencies ?? {}),
+  devDependenciesAdded: Object.keys(pkg.devDependencies ?? {}),
+  behavioralChecks: {
+    hasMainLandmark: /<main[\s>]/i.test(html),
     hasH1: /<h1[\s>]/i.test(html),
     hasViewportMeta: /name=["']viewport["']/i.test(html),
-    hasDivOnClick: /<div[^>]+onclick=/i.test(html),
-  },
-  cssMetrics: {
-    hasFocusVisible: /:focus-visible/.test(css),
-    hasReducedMotion: /prefers-reduced-motion/.test(css),
+    hasNonSemanticDivOnClick: /<div[^>]+onclick=/i.test(html),
+    hasBareOutlineNone,
+    hasFocusVisible,
+    hasMotionInCss,
+    hasReducedMotion,
+    missingReducedMotionWhenAnimated: hasMotionInCss && !hasReducedMotion,
     hasResponsiveMediaQuery: /@media\s*\(/.test(css),
-    bytes: Buffer.byteLength(css, "utf8"),
   },
   testOutputTail: (testRes.stdout + "\n" + testRes.stderr).trim().split("\n").slice(-10),
 };
