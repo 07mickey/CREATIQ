@@ -434,7 +434,15 @@ export function rollbackInstallation(projectRoot: string, operationId: string): 
   const realRoot = fs.realpathSync(path.resolve(projectRoot));
   const lock = acquireProjectLock(realRoot, `rollback_${crypto.randomUUID().slice(0, 12)}`);
   try {
-    return executeRollbackSafely(realRoot, operationId);
+    const result = executeRollbackSafely(realRoot, operationId);
+    const { state } = loadInstallationState(realRoot);
+    const journal = state.transactionJournal.find((entry) => entry.operationId === operationId);
+    if (journal) {
+      journal.state = result.status === "rolled_back" ? "ROLLED_BACK" : "RECOVERY_REQUIRED";
+      journal.updatedAt = new Date().toISOString();
+      saveInstallationStateAtomic(realRoot, state);
+    }
+    return result;
   } finally {
     releaseProjectLock(realRoot, lock);
   }
