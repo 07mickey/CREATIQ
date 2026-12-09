@@ -55,6 +55,7 @@ describe("Remediation — Approvals Grant, Safe Uninstall & Hardened Detection",
       "threejs",
       "--action",
       "install",
+      "--security-reviewed",
     ]);
     assert.notEqual(noConfirm.status, 0);
     assert.match(noConfirm.stderr, /requires explicit --confirm/);
@@ -99,6 +100,7 @@ describe("Remediation — Approvals Grant, Safe Uninstall & Hardened Detection",
       "--version",
       "0.170.0",
       "--confirm",
+      "--security-reviewed",
       "--json",
     ]);
     assert.equal(g1.status, 0, g1.stderr);
