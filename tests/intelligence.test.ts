@@ -49,7 +49,7 @@ describe("Phase 2B Intelligence, Governance & Planner", () => {
     assert.equal(shadcn.compatible, false);
     assert.equal(shadcn.defaultActionEvaluation.compatibility, "INCOMPATIBLE");
     assert.equal(shadcn.defaultActionEvaluation.finalVerdict, "DENIED");
-    assert.equal(shadcn.defaultActionEvaluation.gates.technicalSecurity, "ALLOWED");
+    assert.equal(shadcn.defaultActionEvaluation.gates.technicalSecurity, "REQUIRES_REVIEW");
   });
 
   it("enforces REQUIRES_REVIEW on unknown licenses even if user approval exists", () => {
@@ -168,4 +168,19 @@ describe("Phase 2B Intelligence, Governance & Planner", () => {
     const formatted = formatExecutionPlan(plan);
     assert.ok(formatted.includes("CREATIQ Execution Plan (preview-only)"));
   });
+  it("requires an explicit security assessment for code/resource mutation actions", () => {
+    const catalog = loadResourceCatalog(REPO_ROOT);
+    const three = catalog.find((resource) => resource.id === "threejs")!;
+    const unassessed = evaluateResourceGovernance(three, "install", {
+      version: "0.170.0", targetProject: "/tmp/security", compatibleWithProject: true,
+    });
+    assert.equal(unassessed.gates.technicalSecurity, "REQUIRES_REVIEW");
+    assert.equal(unassessed.finalVerdict, "REQUIRES_REVIEW");
+    const manuallyReviewed = evaluateResourceGovernance(three, "install", {
+      version: "0.170.0", targetProject: "/tmp/security", compatibleWithProject: true,
+      securityRisk: "NONE",
+    });
+    assert.equal(manuallyReviewed.gates.technicalSecurity, "ALLOWED");
+  });
+
 });

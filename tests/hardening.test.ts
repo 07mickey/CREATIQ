@@ -76,7 +76,7 @@ describe("Phase 2B.1 Hardening — Skills, Governance, Adapters, Safety", () => 
     assert.equal(allShadcn.install.finalVerdict, "DENIED");
     assert.equal(allShadcn.install.compatibility, "INCOMPATIBLE");
     assert.equal(allShadcn.install.restrictingGate, "compatibility");
-    assert.equal(allShadcn.install.gates.technicalSecurity, "ALLOWED");
+    assert.equal(allShadcn.install.gates.technicalSecurity, "REQUIRES_REVIEW");
 
     // User approval must NOT override failed technicalSecurity or prohibited legalPermission
     const bogusApproval: ApprovalRecord = {
