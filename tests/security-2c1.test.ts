@@ -202,6 +202,9 @@ describe("Phase 2C.1 — TOCTOU, Crash Recovery, Concurrency & Adapter Validatio
     assert.equal(agyRes.status, "succeeded");
 
     for (const f of agyRes.changedFiles) {
+      if (!f.path.startsWith(".agents/rules/") && !f.path.endsWith("/SKILL.md")) {
+        continue; // Skip bundled supporting references/*.md
+      }
       const content = fs.readFileSync(path.join(agyProj, f.path), "utf8");
       const fm = extractFrontmatter(content);
       assert.ok(fm, `Missing frontmatter in ${f.path}`);

@@ -16,6 +16,7 @@ export interface AdapterEmissionResult {
   verifiedDate: string;
   emissions: PlannedFileEmission[];
   unsupportedFeatures: string[];
+  warnings?: string[];
 }
 
 export interface AdapterEmitter {
