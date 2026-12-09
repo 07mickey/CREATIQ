@@ -5,18 +5,22 @@ import os from "node:os";
 import path from "node:path";
 import {
   applyInstallationPlan,
+  applyUninstall,
   assertSafeContent,
   checkScopedApproval,
   createScopedApproval,
   loadInstallationState,
   MAX_EMITTED_FILE_BYTES,
   planInstallation,
+  planUninstall,
   recordExplicitApproval,
   resolveSafeTargetPath,
   revokeApprovalInProject,
   rollbackInstallation,
   upsertManagedBlock,
 } from "../src/installer/index.js";
+import { inspectProject } from "../src/inspector/index.js";
+import { recommendSkills } from "../src/skills/index.js";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..");
 
@@ -286,4 +290,80 @@ describe("Phase 2C — Scoped Approvals, File Safety, State & Rollback", () => {
     });
     assert.equal(applyUnverified.status, "blocked");
   });
+
+  it("restores deleted managed files after a mid-flight uninstall failure", () => {
+    const proj = makeTempProject((dir) => {
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "uninstall-rollback" }));
+    });
+    const installed = applyInstallationPlan({
+      frameworkRoot: REPO_ROOT, targetProject: proj, adapterTarget: "antigravity", task: "create",
+    });
+    assert.equal(installed.status, "succeeded");
+    const state = loadInstallationState(proj).state;
+    const original = new Map<string, string>();
+    for (const resource of state.installedResources) {
+      for (const rel of resource.installedPaths) {
+        const abs = path.join(proj, rel);
+        if (fs.existsSync(abs)) original.set(rel, fs.readFileSync(abs, "utf8"));
+      }
+    }
+    const actions = planUninstall(proj).items.filter(
+      (item) => item.actionType === "delete-managed-file" || item.actionType === "remove-managed-block"
+    );
+    const deleteIndex = actions.findIndex((item) => item.actionType === "delete-managed-file");
+    assert.ok(deleteIndex >= 0 && deleteIndex < actions.length - 1);
+    const result = applyUninstall(proj, {
+      confirm: true,
+      onBeforeFileChange: (index) => {
+        if (index === deleteIndex + 1) throw new Error("injected failure after delete");
+      },
+    });
+    assert.equal(result.status, "rolled_back");
+    for (const [rel, content] of original) {
+      assert.equal(fs.readFileSync(path.join(proj, rel), "utf8"), content);
+    }
+  });
+
+  it("persists installed skill IDs and reports them as installed", () => {
+    const proj = makeTempProject((dir) => {
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "skill-state" }));
+    });
+    const plan = planInstallation({
+      frameworkRoot: REPO_ROOT, targetProject: proj, adapterTarget: "antigravity", task: "create",
+    });
+    const result = applyInstallationPlan({
+      frameworkRoot: REPO_ROOT, targetProject: proj, adapterTarget: "antigravity", task: "create",
+    });
+    assert.equal(result.status, "succeeded");
+    const state = loadInstallationState(proj).state;
+    assert.ok(plan.selectedSkillIds.length > 0);
+    assert.ok(plan.selectedSkillIds.every((id) => state.installedSkills.some((skill) => skill.id === id)));
+    const profile = inspectProject(proj, { frameworkRoot: REPO_ROOT, checkRuntime: false });
+    const report = recommendSkills(profile, REPO_ROOT, "create");
+    for (const id of plan.selectedSkillIds) {
+      assert.equal(report.allCatalogSkills.find((skill) => skill.id === id)?.installed, true);
+    }
+  });
+
+  it("uses the explicitly requested resource version for scoped approval matching", () => {
+    const proj = makeTempProject((dir) => {
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "version-scope" }));
+    });
+    recordExplicitApproval({
+      projectRoot: proj, planId: "v1", resourceId: "threejs", action: "install",
+      version: "0.170.0", decision: "granted", evidenceSummary: "MIT",
+    });
+    const matching = planInstallation({
+      frameworkRoot: REPO_ROOT, targetProject: proj, adapterTarget: "antigravity",
+      resourceIds: ["threejs"], resourceVersions: { threejs: "0.170.0" },
+    });
+    assert.equal(matching.requestedResources[0].version, "0.170.0");
+    assert.equal(matching.requestedResources[0].governance.gates.userApproval, "ALLOWED");
+    const mismatch = planInstallation({
+      frameworkRoot: REPO_ROOT, targetProject: proj, adapterTarget: "antigravity",
+      resourceIds: ["threejs"], resourceVersions: { threejs: "0.171.0" },
+    });
+    assert.equal(mismatch.requestedResources[0].governance.gates.userApproval, "APPROVAL_REQUIRED");
+  });
+
 });
