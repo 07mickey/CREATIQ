@@ -118,6 +118,7 @@ describe("Remediation — Approvals Grant, Safe Uninstall & Hardened Detection",
       "--version",
       "0.170.0",
       "--confirm",
+      "--security-reviewed",
       "--json",
     ]);
     assert.equal(g2.status, 0);
