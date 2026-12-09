@@ -64,9 +64,10 @@ Every resource action—`browse`, `reference`, `reuse`, `download`, `modify`, `r
 | **Legal Permission** | Does the verified license or terms permit this specific action? |
 | **Access Permission** | Is the resource legitimately accessible without bypassing auth, paywalls, or anti-automation rules? |
 | **User Approval** | Has the user granted an explicit approval scoped to `(resourceId, action, version, targetProject, environment)`? |
-| **Technical Security** | Is the action free of known security or install-script failures? |
+| **Technical Security** | Has the action received an explicit security assessment, or is its risk still unverified? |
 
 - **Fail-safe verdicts:** `ALLOWED`, `REQUIRES_REVIEW`, `APPROVAL_REQUIRED`, or `DENIED`.
+- **Honest security status:** CREATIQ does not currently run a vulnerability or install-script scanner. Mutating/code-acquisition actions remain `REQUIRES_REVIEW` until a user explicitly attests to a manual review with `approvals grant --security-reviewed`; this is not represented as an automated scan.
 - **Strict precedence:** User approval **never** overrides a legal denial, access restriction, or security failure. Unverified or unknown licenses remain `REQUIRES_REVIEW`.
 
 ### 3. Native Agent Integrations (`src/adapters/`, `adapters/`)
