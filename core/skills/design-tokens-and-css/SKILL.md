@@ -13,7 +13,8 @@ triggers:
 phases: [plan, implement]
 requires:
   - rule/context-first
-references: []
+references:
+  - core/references/wcag-aa-checklist.md
 optional_tools: []
 adapters:
   antigravity:
@@ -41,8 +42,8 @@ Cover consistently: **colors & surface backgrounds**, **typography** (size, weig
 - **Safe Migration:** Wrap legacy styles in a lower layer or introduce semantic tokens incrementally on touched components—never rewrite working global CSS unnecessarily.
 
 ## 3. Tailwind CSS (v3 vs. v4 — Never Mix)
-- **Tailwind v3:** JS config (`tailwind.config.{js,ts,mjs}`) with explicit `content: [...]` and `theme.extend`, plus `@tailwind base; @tailwind components; @tailwind utilities;` in CSS.
-- **Tailwind v4:** CSS-first via `@import "tailwindcss";` and `@theme { --color-brand: ...; }` (which generates both utility classes and runtime CSS custom properties), automatic template detection, and `oklch` default palette.
+- **Tailwind v3:** JS config (`tailwind.config.{js,ts,mjs}`) with explicit `content: [...]`, `theme.extend`, `darkMode: "class"` (if toggled), and `@tailwind base; @tailwind components; @tailwind utilities;` in CSS.
+- **Tailwind v4:** CSS-first via `@import "tailwindcss";`, `@theme { --color-brand: ...; }` (generating both utility classes and runtime CSS custom properties), automatic template detection, `oklch` default palette, and `@custom-variant dark (&:where(.dark, .dark *));` for class-based dark mode (instead of `darkMode: "class"`).
 - **Discipline:** Use semantic theme tokens instead of repeated arbitrary values (`p-[13px]`, `text-[#3a3f4b]`); extract repeated multi-utility patterns into components or `@utility` / `@layer components` only when genuine reuse exists.
 
 ## 4. CSS Quality & Verification Checklist
@@ -50,5 +51,5 @@ Before completing styling changes, verify:
 1. No uncontrolled specificity escalations (`!important`, deep nesting) or duplicate conflicting token definitions.
 2. Minimal/justified arbitrary values; new styles reuse existing project tokens.
 3. No horizontal overflow or clipped controls across `375px`, `768px`, and `1280px+`.
-4. Theme switching (if supported) preserves surface elevation, text contrast, and `:focus-visible` states.
+4. Theme switching (if supported) preserves surface elevation, WCAG AA contrast ([WCAG AA Checklist](../../references/wcag-aa-checklist.md)), and `:focus-visible` states.
 5. Transitions/animations are guarded by `@media (prefers-reduced-motion: reduce)` when motion is present, and unrelated global styles remain untouched.

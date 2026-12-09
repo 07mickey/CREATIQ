@@ -64,8 +64,8 @@ Dimensions: **1** Problem def | **2** Activation/context | **3** Decisions/trade
 ### Self-Assessment Across 8 Dimensions (1–5 Scale)
 | Skill | Prev Avg | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | New Avg | Remaining Weaknesses |
 | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :--- |
-| `quality/design-critique` | 2.5 | 5 | 4 | 4 | 3 | 4 | 4 | 4 | 5 | **4.1** | Relies on host browser/screenshot tools for visual confirmation; no automated visual diffing built in. |
-| `engineering/design-tokens-and-css` | 2.4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 5 | **4.1** | CSS-in-JS / Sass migration details remain high-level; not yet A/B benchmark-validated. |
+| `quality/design-critique` | 2.5 | 4 | 4 | 4 | 3 | 3 | 4 | 3 | 4 | **3.6** | Lacks a worked end-to-end critique report example; relies on host browser/screenshot tools for visual confirmation. |
+| `engineering/design-tokens-and-css` | 2.4 | 4 | 4 | 4 | 3 | 3 | 4 | 4 | 4 | **3.8** | Lacks full worked `@theme` + dark-mode code snippets and CSS-in-JS migration examples; not yet A/B benchmark-validated. |
 
 ### Cross-Skill Consistency & Verification
 - `design-critique` delegates layout to `layout-and-hierarchy`, type/color to `typography-and-color`, token implementation to `design-tokens-and-css`, and WCAG fixes to `accessibility-audit` without duplicating their bodies.

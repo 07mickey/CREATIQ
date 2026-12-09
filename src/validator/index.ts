@@ -209,6 +209,17 @@ export function validateFrameworkRoot(rootDir: string): ValidationResult {
         code: "INVALID_DESCRIPTOR",
         message: 'Missing or invalid "detection" object.',
       });
+    } else {
+      for (const listField of ["source_extensions", "css_directives", "npm_packages", "config_files"] as const) {
+        const val = parsed.detection[listField];
+        if (val !== undefined && (!Array.isArray(val) || val.some((item) => !isNonEmptyString(item)))) {
+          issues.push({
+            file: rel(file),
+            code: "INVALID_DESCRIPTOR",
+            message: `Field "detection.${listField}" must be an array of non-empty strings.`,
+          });
+        }
+      }
     }
 
     if (!Array.isArray(parsed.recommended_skills)) {
