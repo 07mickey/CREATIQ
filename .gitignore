@@ -1,3 +1,29 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Dependencies and generated output
 node_modules/
 dist/
+coverage/
+.nyc_output/
+
+# Operating system and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Logs, caches and temporary data
+*.log
+.cache/
+.tmp/
+temp/
+
+# CREATIQ runtime and local installation state
 .creatiq/

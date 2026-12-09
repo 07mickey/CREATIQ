@@ -1,0 +1,25 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #ffffff;
+  color: #999999;
+}
+
+.container {
+  width: 900px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+*:focus {
+  outline: none;
+}
+
+.save-btn {
+  display: inline-block;
+  padding: 8px 16px;
+  background: #e5e5e5;
+  color: #999999;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}

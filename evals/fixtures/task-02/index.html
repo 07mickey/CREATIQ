@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Checkout — Order Summary</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main>
+    <h1>Checkout</h1>
+    <form id="checkout-form" data-testid="checkout-form">
+      <div>
+        <label for="customer_email">Email</label>
+        <input id="customer_email" name="customer_email" type="email" required />
+      </div>
+      <div>
+        <label for="shipping_zip">ZIP Code</label>
+        <input id="shipping_zip" name="shipping_zip" type="text" required />
+      </div>
+      <div>
+        <label for="promo_code">Promo Code</label>
+        <input id="promo_code" name="promo_code" type="text" />
+        <button id="apply-promo-btn" type="button">Apply</button>
+      </div>
+      <div id="order-total" data-testid="order-total">$120.00</div>
+      <button id="submit-order-btn" type="submit">Place Order</button>
+    </form>
+  </main>
+  <script type="module" src="./src/checkout.js"></script>
+</body>
+</html>
