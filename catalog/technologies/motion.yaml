@@ -1,0 +1,19 @@
+id: motion
+name: Motion
+category: animation-library
+docs_url: https://motion.dev/docs
+detection:
+  npm_packages: [motion, framer-motion]
+  manifest_files: [package.json]
+  dependency_layouts: [node_modules, pnpm_store, yarn_pnp]
+  source_import_patterns:
+    - "from 'motion/react'"
+    - 'from "motion/react"'
+    - "from 'motion'"
+    - 'from "motion"'
+    - "from 'framer-motion'"
+    - 'from "framer-motion"'
+recommended_skills:
+  - engineering/frontend-architecture
+  - quality/accessibility-audit
+notes: "Distinguish the current motion package (import from 'motion/react' or 'motion'), legacy 'framer-motion', and native CSS transitions. Never classify plain CSS transitions as Motion-library usage; enforce reduced-motion support (e.g. MotionConfig reducedMotion='user')."

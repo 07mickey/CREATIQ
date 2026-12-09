@@ -1,0 +1,18 @@
+id: tailwindcss
+name: Tailwind CSS
+category: styling-system
+docs_url: https://tailwindcss.com/docs
+detection:
+  npm_packages: [tailwindcss, "@tailwindcss/vite", "@tailwindcss/postcss"]
+  manifest_files: [package.json]
+  config_files: [tailwind.config.js, tailwind.config.mjs, tailwind.config.ts, tailwind.config.cjs]
+  dependency_layouts: [node_modules, pnpm_store, yarn_pnp]
+  source_import_patterns:
+    - '@import "tailwindcss"'
+    - "@import 'tailwindcss'"
+    - "@tailwind base"
+recommended_skills:
+  - engineering/design-tokens-and-css
+  - design/layout-and-hierarchy
+  - quality/accessibility-audit
+notes: "Distinguish Tailwind v3 (tailwind.config.* + @tailwind directives) from v4 (@import \"tailwindcss\" + CSS-first @theme). Inspect version in package.json/lockfile and check React, Next.js, or Vite integration before editing styles."
