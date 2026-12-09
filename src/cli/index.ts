@@ -50,7 +50,7 @@ Usage:
   creatiq validate [--json]
   creatiq inspect [path] [--json]
   creatiq plan [path] [--task create|audit|redesign|general] [--json]
-  creatiq install [path] [--target antigravity|claude-code|agents-md] [--plan|--apply|--status|--recover|--rollback <op-id>] [--resource <id>] [--confirm-merge] [--json]
+  creatiq install [path] [--target antigravity|claude-code|agents-md] [--plan|--apply|--status|--recover|--rollback <op-id>] [--resource <id>] [--resource-version <ver>] [--confirm-merge] [--json]
   creatiq uninstall [path] [--operation <op-id>] [--confirm] [--json]
   creatiq approvals list [path] [--json]
   creatiq approvals grant [path] --resource <id> --action <action> [--version <ver>] [--env <env>] [--expires <iso>] [--confirm|--reject] [--json]
@@ -361,7 +361,7 @@ async function runCommand(): Promise<void> {
     if (command === "install") {
       const parsed = parseArgs(
         args.slice(1),
-        new Set(["--target", "--resource", "--rollback", "--task"]),
+        new Set(["--target", "--resource", "--resource-version", "--rollback", "--task"]),
         new Set(["--plan", "--apply", "--status", "--recover", "--confirm-merge", "--json"]),
         jsonFlag
       );
@@ -428,6 +428,12 @@ async function runCommand(): Promise<void> {
 
       const resourceId = parsed.flags.get("--resource") as string | undefined;
       const resourceIds = resourceId ? [resourceId] : [];
+      const resourceVersion = parsed.flags.get("--resource-version") as string | undefined;
+      if (resourceVersion && !resourceId) {
+        fail("--resource-version requires --resource <id>.", jsonFlag);
+      }
+      const resourceVersions =
+        resourceId && resourceVersion ? { [resourceId]: resourceVersion } : undefined;
       const confirmMerge = Boolean(parsed.flags.get("--confirm-merge"));
 
       if (parsed.flags.get("--apply")) {
@@ -437,6 +443,7 @@ async function runCommand(): Promise<void> {
           adapterTarget: adapterRaw as AdapterTarget,
           task: taskRaw as TaskType,
           resourceIds,
+          resourceVersions,
           confirmMerge,
         });
         if (jsonFlag) {
@@ -459,6 +466,7 @@ async function runCommand(): Promise<void> {
         adapterTarget: adapterRaw as AdapterTarget,
         task: taskRaw as TaskType,
         resourceIds,
+        resourceVersions,
         allowConfirmedMerge: confirmMerge,
       });
       if (jsonFlag) {
@@ -469,7 +477,8 @@ async function runCommand(): Promise<void> {
         console.log(`Adapter Target: ${plan.adapterTarget}`);
         console.log(`Planned Files:  ${plan.plannedFileActions.length}`);
         console.log(`Conflicts:      ${plan.conflicts.length}`);
-        console.log(`Ready to Apply: ${plan.readyToApplyAdapter}`);
+        console.log(`Adapter Ready to Apply: ${plan.readyToApplyAdapter}`);
+        console.log(`All Requested Resources Ready: ${plan.readyToApplyAll}`);
         if (plan.unresolvedQuestions.length > 0) {
           console.log(`Unresolved Questions:`);
           for (const q of plan.unresolvedQuestions) console.log(`  - ${q}`);
