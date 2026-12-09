@@ -7,6 +7,8 @@ import type { AdapterEmitter } from "./types.js";
 export * from "./types.js";
 export * from "./antigravity.js";
 export * from "./antigravity-validator.js";
+export * from "./claude-code.js";
+export * from "./claude-code-validator.js";
 
 const EMITTERS: Record<AdapterTarget, AdapterEmitter> = {
   "agents-md": agentsMdEmitter,

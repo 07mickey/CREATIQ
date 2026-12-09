@@ -134,17 +134,23 @@ export function detectAdapters(projectRoot: string): AdapterCapabilityStatus[] {
     }
   }
 
-  // 3. Claude Code (.claude/skills/, CLAUDE.md)
+  // 3. Claude Code (.claude/rules/, .claude/skills/, CLAUDE.md)
+  const claudeRulesDir = path.join(absRoot, ".claude", "rules");
   const claudeSkillsDir = path.join(absRoot, ".claude", "skills");
   const claudeMdPath = path.join(absRoot, "CLAUDE.md");
   const claudeEvidence: string[] = [];
   const claudeIssues: string[] = [];
+  if (fs.existsSync(claudeRulesDir)) claudeEvidence.push(".claude/rules/");
   if (fs.existsSync(claudeSkillsDir)) claudeEvidence.push(".claude/skills/");
   if (fs.existsSync(claudeMdPath)) claudeEvidence.push("CLAUDE.md");
 
   let claudeConfigStatus = inspectManagedBlock(claudeMdPath);
   if (claudeConfigStatus === "invalid") {
     claudeIssues.push("CLAUDE.md has an unclosed CREATIQ managed block marker.");
+  } else if (claudeConfigStatus === "not_configured" && fs.existsSync(claudeRulesDir)) {
+    if (fs.readdirSync(claudeRulesDir).some((f) => f.startsWith("creatiq-"))) {
+      claudeConfigStatus = "configured";
+    }
   } else if (claudeConfigStatus === "not_configured" && fs.existsSync(claudeSkillsDir)) {
     const creatiqSkills = fs.readdirSync(claudeSkillsDir).filter((f) => f.startsWith("creatiq-"));
     if (creatiqSkills.length > 0) {
