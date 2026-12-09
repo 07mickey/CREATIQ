@@ -10,7 +10,7 @@ import {
   sha256,
 } from "./file-operations.js";
 import { acquireProjectLock, releaseProjectLock, type ProjectLockRecord } from "./lock.js";
-import { executeRollback } from "./rollback.js";
+import { executeRollbackSafely } from "./rollback.js";
 import {
   loadInstallationState,
   saveInstallationStateAtomic,
@@ -45,7 +45,7 @@ export interface StructuredUninstallPlan {
 export interface UninstallApplyResult {
   operationId: string;
   planId: string;
-  status: "succeeded" | "rolled_back" | "blocked" | "nothing_to_remove";
+  status: "succeeded" | "rolled_back" | "recovery_required" | "blocked" | "nothing_to_remove";
   removedFiles: string[];
   updatedFiles: string[];
   backupId: string | null;
@@ -417,7 +417,7 @@ export function applyUninstall(
       });
       saveInstallationStateAtomic(realRoot, state);
 
-      const rb = executeRollback(realRoot, operationId);
+      const rb = executeRollbackSafely(realRoot, operationId);
       const latest = loadInstallationState(realRoot).state;
       const j = latest.transactionJournal.find((x) => x.operationId === operationId);
       if (j) {
@@ -429,12 +429,16 @@ export function applyUninstall(
       return {
         operationId,
         planId: plan.planId,
-        status: "rolled_back",
+        status: rb.status === "rolled_back" ? "rolled_back" : "recovery_required",
         removedFiles,
         updatedFiles,
         backupId: backup.backupId,
         verificationPassed: false,
-        errors: [err instanceof Error ? err.message : String(err)],
+        errors: [
+          err instanceof Error ? err.message : String(err),
+          ...rb.conflicts,
+          ...rb.errors,
+        ],
       };
     }
 
@@ -456,7 +460,7 @@ export function applyUninstall(
 
     const completedAt = new Date().toISOString();
     const passed = verifyErrors.length === 0;
-    journalEntry.state = passed ? "COMMITTED" : "RECOVERY_REQUIRED";
+    journalEntry.state = passed ? "COMMITTED" : "ROLLING_BACK";
     journalEntry.updatedAt = completedAt;
 
     state.installationOperations.push({
@@ -475,6 +479,28 @@ export function applyUninstall(
       rollbackStatus: "not_needed",
     });
 
+    if (!passed) {
+      saveInstallationStateAtomic(realRoot, state);
+      const rb = executeRollbackSafely(realRoot, operationId);
+      const latest = loadInstallationState(realRoot).state;
+      const journal = latest.transactionJournal.find((entry) => entry.operationId === operationId);
+      if (journal) {
+        journal.state = rb.status === "rolled_back" ? "ROLLED_BACK" : "RECOVERY_REQUIRED";
+        journal.updatedAt = new Date().toISOString();
+      }
+      saveInstallationStateAtomic(realRoot, latest);
+      return {
+        operationId,
+        planId: plan.planId,
+        status: rb.status === "rolled_back" ? "rolled_back" : "recovery_required",
+        removedFiles,
+        updatedFiles,
+        backupId: backup.backupId,
+        verificationPassed: false,
+        errors: [...verifyErrors, ...rb.conflicts, ...rb.errors],
+      };
+    }
+
     const uninstalledPaths = new Set([...removedFiles, ...updatedFiles]);
     state.installedResources = state.installedResources
       .map((res) => ({
@@ -483,6 +509,11 @@ export function applyUninstall(
         managedMarkers: res.managedMarkers.filter((m) => !uninstalledPaths.has(m.path)),
       }))
       .filter((res) => res.installedPaths.length > 0);
+
+    const remainingAdapterIds = new Set(state.installedResources.map((res) => res.id));
+    state.installedSkills = state.installedSkills.filter((skill) =>
+      remainingAdapterIds.has(skill.adapterId)
+    );
 
     state.auditHistory.push({
       timestamp: completedAt,
@@ -497,7 +528,7 @@ export function applyUninstall(
     return {
       operationId,
       planId: plan.planId,
-      status: passed ? "succeeded" : "rolled_back",
+      status: "succeeded",
       removedFiles,
       updatedFiles,
       backupId: backup.backupId,
